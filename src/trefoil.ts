@@ -10,6 +10,6 @@ export const knotTopic: Topic = {
     '让 t 从 0 走到 2π，用 x 和 y 描出三瓣投影，再用 z 区分交叉处的前后。选一个只有三个交叉的标准视角，按每个下穿点分段。给三段线涂上不同颜色，每个交叉处的三段恰好三色各一。',
     '三色着色定理说明，若要求每个交叉处的三段颜色全同或各异，能否用至少两种颜色完成着色在合法变形下不变。普通圆环只有一段，做不到这一点，所以三叶结不能解成圆环。画面中的管径只用于展示。'
   ],
-  formula:'x = sin t + 2 sin 2t   ·   y = cos t − 2 cos 2t   ·   z = −sin 3t',
+  formula:'x = sin t + 2 sin 2t\ny = cos t − 2 cos 2t\nz = −sin 3t',
   code:'function trefoil(t) {\n  const { sin, cos } = Math\n  return [sin(t) + 2*sin(2*t), cos(t) - 2*cos(2*t), -sin(3*t)]\n}'
 }

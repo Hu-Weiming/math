@@ -15,8 +15,8 @@ export type Painter = (p: Pen, t: number, values: number[], hand: Interaction) =
 export interface Scene extends Spec { paint: Painter }
 export const TAU = 2 * Math.PI, DEG = Math.PI / 180
 export const {cos, sin, exp, abs, sqrt, atan2, hypot, PI} = Math
-export const mint = '#57efc7', sky = '#6ab9fe', purple = '#c6a1ff', orange = '#ffb47c'
-export const fog = '#94b0c2', line = '#98b2c34f', white = '#e5f2fb', dark = '#0b1520'
+export const mint = '#087459', sky = '#2269a0', purple = '#755798', orange = '#cc552b'
+export const fog = '#536961', line = '#9fbcb2', ink = '#18352d'
 export function polar(x: number, y: number, r: number, a: number): Point {
   return [x + r * cos(a), y + r * sin(a)]
 }
@@ -32,15 +32,13 @@ export function random(seed: number) {
   return () => { k = Math.imul(k, 1664525) + 1013904223 | 0; return (k >>> 0) / 4294967296 }
 }
 export const clamp = (n:number, l:number, h:number) => Math.max(l,Math.min(h,n))
-export type Ink = string | CanvasGradient
+export type Ink = string
 
 // One logical coordinate space keeps constructed points and touch targets aligned.
 export class Pen {
   c: CanvasRenderingContext2D
   active: boolean
   small: boolean
-  glow: CanvasGradient
-  warm: CanvasGradient
   constructor(ctx: CanvasRenderingContext2D, active: boolean, small:boolean, public preview=false) {
     this.c = ctx
     this.active = active
@@ -48,13 +46,6 @@ export class Pen {
     ctx.setTransform(ctx.canvas.width/800, 0, 0, ctx.canvas.height/444, 0, 0)
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
-    this.glow = this.gradient([175,50], [608,378], [mint, sky, purple])
-    this.warm = this.gradient([175,50], [608,378], ['#ffe3a4', '#ff957d', purple])
-  }
-  gradient(a:Point,b:Point, colors:string[]) {
-    const g = this.c.createLinearGradient(...a,...b)
-    colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s))
-    return g
   }
   path(points:Point[], color:Ink, width=1.8, fill?: Ink) {
     if(!points.length) return
@@ -77,16 +68,11 @@ export class Pen {
     this.edge(a,b,color,width)
     this.c.setLineDash([])
   }
-  dot([x,y]:Point, color:Ink=orange, r=5, halo=true) {
+  dot([x,y]:Point, color:Ink=orange, r=5, outline=true) {
     const c = this.c
     c.beginPath()
     c.arc(x,y,r*(this.small?1.3:1),0,TAU)
-    if(halo) {
-      c.shadowColor = typeof color==='string' ? color : mint
-      c.shadowBlur=16
-    }
-    this.stroke(white, halo ? 1.25 : 0, color)
-    c.shadowBlur=0
+    this.stroke('#ffffff', outline ? 1.75 : 0, color)
   }
   circle([x,y]:Point, r:number, color:Ink=line, width=1.25, fill?:Ink) {
     const c=this.c
@@ -107,7 +93,7 @@ export class Pen {
     this.edge([44,y],[756,y])
     this.edge([x,25],[x,419])
   }
-  trace(f:(s:number)=>Point, t:number, n=500, ink:Ink=this.glow) {
+  trace(f:(s:number)=>Point, t:number, n=500, ink:Ink=mint) {
     this.path(sample(f,n), '#789cbd86',1.65)
     this.path(sample(f,Math.max(2,Math.round(n*t)),0,t),ink,2.7)
     this.dot(f(t))

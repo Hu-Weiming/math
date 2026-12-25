@@ -25,12 +25,6 @@ function tube(radius:number, segments:number, sides:number) {
     index, depth:0, pts: Array.from({length:sides},()=>({x:0,y:0,z:0}))
   }))
   const ordered = rings.slice()
-  const palette = Array.from({length:256},(_,i)=>{
-    const u = i/255
-    const a = [74, 255, 205], b = [65, 213, 255], c = [157, 132, 255]
-    const rgb = a.map((v,j)=>Math.round(u < .48 ? v + (b[j]-v)*u/.48 : b[j]+(c[j]-b[j])*(u-.48)/.52))
-    return 'rgb('+rgb.join(',')+')'
-  })
   return (ctx:Ctx, rx:number, ry:number, rz:number, zoom:number)=>{
     const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz)
     let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity
@@ -59,16 +53,14 @@ function tube(radius:number, segments:number, sides:number) {
     ctx.lineJoin='round'
     for(const r of ordered) {
       const p=r.pts, prev=rings[(r.index+segments-1)%segments].pts
-      const mid=(p[0].x+p[sides/2].x)/2
-      const h=Math.min(255,Math.max(0,Math.round(118+mid*.67+(p[0].y+p[sides/2].y)*.17)))
       const light=Math.min(1,Math.max(.35,.76+r.depth*.18))
       ctx.beginPath()
       for(const v of p) ctx.lineTo(v.x,v.y)
       ctx.closePath()
-      ctx.fillStyle='#041524'
-      ctx.globalAlpha=.14
+      ctx.fillStyle='#d1eadf'
+      ctx.globalAlpha=.36
       ctx.fill()
-      ctx.strokeStyle=palette[h]
+      ctx.strokeStyle='#06604f'
       ctx.globalAlpha=light*.95
       ctx.lineWidth=1.05
       ctx.stroke()
@@ -86,8 +78,8 @@ function tube(radius:number, segments:number, sides:number) {
 }
 
 
-export function MotionArt({playing, radius=.665, speed=1, reset=0, kind='trefoil', onDrag}:{
-  playing:boolean; radius?:number; speed?:number; reset?:number; kind?:string; onDrag?:()=>void
+function MotionArt({playing,radius,speed,reset}:{
+  playing:boolean; radius:number; speed:number; reset:number
 }){
   const canvas=useRef<HTMLCanvasElement>(null)
   const rotation=useRef({x:0,y:0,t:0})
@@ -98,7 +90,7 @@ export function MotionArt({playing, radius=.665, speed=1, reset=0, kind='trefoil
   useEffect(()=>{
     rotation.current={x:0,y:0,t:0}
     refresh.current()
-  },[reset,kind])
+  },[reset])
   useEffect(()=>{
     const element=canvas.current!, ctx=element.getContext('2d')!
     const plot=tube(radius, 348, 40)
@@ -115,37 +107,7 @@ export function MotionArt({playing, radius=.665, speed=1, reset=0, kind='trefoil
       ctx.setTransform(1,0,0,1,w/2,h/2)
       ctx.clearRect(-w/2,-h/2,w,h)
       ctx.scale(f,f)
-      if(kind==='trefoil') {
-        plot(ctx, .49+Math.sin(r.t*.55)*.15+r.x, -.10+Math.sin(r.t*.43)*.24+r.y, .17+r.t*.11, 1.12)
-      } else if(kind==='spirograph'){
-        const grad=ctx.createLinearGradient(-170,-100,160,100)
-        grad.addColorStop(0,'#ffa76c');grad.addColorStop(.55,'#ffdf98');grad.addColorStop(1,'#ff809b')
-        ctx.strokeStyle=grad
-        ctx.lineWidth=.9
-        ctx.globalAlpha=.83
-        ctx.rotate(r.t*.13+r.y)
-        const angle=r.t*.29+r.x
-        ctx.beginPath()
-        for(let i=0;i<=12500;i++){
-          const t=i/12500*tau*47
-          ctx.lineTo(112*Math.cos(t)+84*Math.cos(t*83/47+angle),112*Math.sin(t)-84*Math.sin(t*83/47+angle))
-        }
-        ctx.stroke()
-      } else {
-        ctx.rotate(Math.sin(r.y)*.15)
-        for(let n=0;n<96;n++){
-          const t=r.t*.28+n*.013+r.x
-          ctx.beginPath()
-          for(let i=0;i<=680;i++){
-            const a=i/680*tau
-            ctx.lineTo(185*Math.cos(a*3+t),158*Math.sin(a*2+t*.4))
-          }
-          ctx.strokeStyle='hsl('+(245+n*.7)+',100%,76%)'
-          ctx.lineWidth=.65
-          ctx.globalAlpha=.68
-          ctx.stroke()
-        }
-      }
+      plot(ctx, .49+Math.sin(r.t*.55)*.15+r.x, -.10+Math.sin(r.t*.43)*.24+r.y, .17+r.t*.11, 1.12)
       if(mode.current.playing)request()
     }
     function request(){ if(!frame && visible)frame=requestAnimationFrame(paint) }
@@ -159,7 +121,7 @@ export function MotionArt({playing, radius=.665, speed=1, reset=0, kind='trefoil
     const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()})
     resizer.observe(element);observer.observe(element)
     return ()=>{observer.disconnect();resizer.disconnect();cancelAnimationFrame(frame)}
-  },[radius,kind])
+  },[radius])
   return <canvas className="motion-art" ref={canvas} aria-label="拖动或使用方向键调整图形" tabIndex={0}
     onPointerDown={e=>{drag.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)}}
     onPointerMove={e=>{
@@ -167,7 +129,7 @@ export function MotionArt({playing, radius=.665, speed=1, reset=0, kind='trefoil
       if(!d)return
       rotation.current.x+=(e.clientY-d.y)*.008
       rotation.current.y+=(e.clientX-d.x)*.008
-      d.x=e.clientX;d.y=e.clientY;refresh.current();onDrag?.()
+      d.x=e.clientX;d.y=e.clientY;refresh.current()
     }}
     onLostPointerCapture={()=>{drag.current=null}}
     onKeyDown={e=>{
@@ -186,9 +148,10 @@ export function KnotLab(){
   const [reset,setReset]=useState(0)
   return <div className="knot-lab">
     <MotionArt playing={playing} radius={radius} speed={speed} reset={reset} />
+    <p className="knot-caption">拖动绳结，看看哪一段绳子从下面穿过。</p>
     <div className="lab-controls">
       <button className="primary" onClick={()=>setPlaying(!playing)}>{playing?<Pause/>:<Play/>}{playing?'暂停':'播放'}</button>
-      <label>管径 <input type="range" min=".08" max=".78" step=".005" value={radius} onChange={e=>setRadius(+e.target.value)}/></label>
+      <label>绳子粗细 <input type="range" min=".08" max=".78" step=".005" value={radius} onChange={e=>setRadius(+e.target.value)}/></label>
       <label>速度 <input type="range" min=".25" max="3" step=".25" value={speed} onChange={e=>setSpeed(+e.target.value)}/> {speed}×</label>
       <button className="secondary" onClick={()=>{setReset(reset+1);setRadius(.665);setSpeed(1);setPlaying(false)}}><RotateCcw/>重置</button>
     </div>

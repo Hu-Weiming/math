@@ -1,6 +1,6 @@
 import {
   TAU,PI,DEG,cos,sin,sqrt,atan2,hypot,abs,polar,lerp,sample,trim,scene,
-  mint,orange,purple,sky,line,fog,white,type Point,type Scene
+  mint,orange,purple,sky,line,fog,ink,type Point,type Scene
 } from './pen'
 
 const center: Point = [400,222]
@@ -43,12 +43,12 @@ export const curves:Record<string,Scene> = {
     const q=polar(...o,r,-a)
     p.axes(...o)
     p.edge([344,48],[344,396])
-    p.circle(o,r,p.glow,2)
+    p.circle(o,r,mint,2)
     p.edge(o,q,mint,2)
     p.edge([q[0],222],q,orange,2)
     p.dash(q,f(t),orange)
     p.dot(q,mint)
-    p.dot(o,white,3,false)
+    p.dot(o,ink,3,false)
     for(let i=0;i<=4;i++) {
       const x=344+394*i/4
       p.edge([x,217],[x,227],fog)
@@ -64,9 +64,9 @@ export const curves:Record<string,Scene> = {
     p.axes(400,base)
     p.edge([42,base+f],[758,base+f],purple,2)
     p.label('准线',[80,base+f+23],purple)
-    p.path(sample(v=>[400+v,base-v*v/(4*f)],300,-2*sqrt(f*280),2*sqrt(f*280)),p.glow,3)
+    p.path(sample(v=>[400+v,base-v*v/(4*f)],300,-2*sqrt(f*280),2*sqrt(f*280)),mint,3)
     p.edge(focus,q,orange,2); p.edge(foot,q,mint,2)
-    p.dot(foot,mint); p.dot(focus,orange); p.dot(q,white)
+    p.dot(foot,mint); p.dot(focus,orange); p.dot(q,ink)
     p.label('F',[420,focus[1]-14],orange)
     return [['到焦点',trim(foot[1]-q[1])],['到准线',trim(foot[1]-q[1])]]
   }),
@@ -89,11 +89,11 @@ export const curves:Record<string,Scene> = {
     const q=f(1,max*sin(TAU*t))
     p.axes()
     for(const sign of [-1,1]){
-      p.path(sample(s=>f(sign,s),200,-max,max),p.glow,2.8)
+      p.path(sample(s=>f(sign,s),200,-max,max),mint,2.8)
       const focus:Point=[400+sign*c,222], ink=sign>0?mint:orange
       p.edge(focus,q,ink,2);p.dot(focus,ink)
     }
-    p.dot(q,white)
+    p.dot(q,ink)
     return [['到左侧',trim(hypot(q[0]-208,q[1]-222))],['到右侧',trim(hypot(q[0]-592,q[1]-222))],['差值',delta]]
   }),
   cycloid:scene([['标记半径',0,100,100,1,'%']],(p,t,[ratio])=>{
@@ -105,7 +105,7 @@ export const curves:Record<string,Scene> = {
     p.circle(o,r,sky,2,sky+'12')
     for(let i=0;i<8;i++)p.edge(o,polar(...o,r,t*TAU*2+i*PI/4))
     p.edge(o,f(t),orange,2)
-    p.dot(o,white,3)
+    p.dot(o,ink,3)
     p.trace(f,t,700)
     return [['车轮圈数',trim(t*2)],['水平位移',trim(t*w/r)+' R']]
   }),
@@ -119,7 +119,7 @@ export const curves:Record<string,Scene> = {
     const o=wheel(t)
     p.trace(f,t,Math.max(880,70*R/gcd(R,r)))
     p.circle(o,r*unit,sky+'cc',1.55,sky+'0a'); p.edge(o,f(t),orange,1.85)
-    p.dot(o,white,3,false);p.dot(f(t),orange)
+    p.dot(o,ink,3,false);p.dot(f(t),orange)
     return [['复位公转',n+' 圈'],['当前圈数',trim(t*n)],['自转次数',(R-r)/gcd(R,r)+' 次']]
   },{duration:16,start:.68}),
   archimedes:scene([['圈数',2,16,7]],(p,t,[n])=>{
@@ -171,10 +171,10 @@ export const curves:Record<string,Scene> = {
     points.forEach((q,i)=>{
       p.circle(q,13,mint+'70',1.5,mint+'12')
       p.dot(q,mint,6)
-      p.label('P'+i,[q[0]+18,q[1]-20],white)
+      p.label('P'+i,[q[0]+18,q[1]-20],ink)
     })
     return [['插值参数 t',trim(t,3)],['控制点',4]]
-  },{drag:true,hint:'拖动任意青色控制点，改变曲线形状'}),
+  },{drag:true,hint:'拖动任意绿色控制点，改变曲线形状'}),
   fourier:scene([['向量数量',1,48,9]],(p,t,[n])=>{
     const list=frequencies.slice(0,n)
     const f=(s:number, guide=false):Point=>{
@@ -184,7 +184,7 @@ export const curves:Record<string,Scene> = {
         if(guide) {
           if(k!==0)p.circle([x,y],r,line,1.15)
           p.edge([x,y],[vx,vy],k>0?sky:purple,1.6)
-          p.dot([vx,vy],white,2,false)
+          p.dot([vx,vy],ink,2,false)
         }
         x=vx;y=vy
       }
@@ -194,7 +194,7 @@ export const curves:Record<string,Scene> = {
     p.path(sample(s=>{const [x,y]=heart(TAU*s);return [400+x*10,198+y*10]}),fog,1.2)
     p.c.setLineDash([])
     f(t,true)
-    p.trace(s=>f(s),t,470,p.warm)
+    p.trace(s=>f(s),t,470,orange)
     return [['轮廓采样','128 点'],['保留向量',n],['绘制进度',Math.floor(t*100)+'%']]
   },{duration:10,start:.55}),
   derivative:scene([['起点 x',-1.3,1.3,0,0.05],['函数',0,1,0,1,['x²','|x|']]],(p,t,[x,kind])=>{
@@ -204,7 +204,7 @@ export const curves:Record<string,Scene> = {
     const pt=(a:number,b:number):Point=>[400+130*a,352-49*b]
     const q=pt(x,f(x)),q2=pt(x+h,f(x+h))
     p.axes(400,352)
-    p.path(sample(v=>pt(v,f(v)),300,-2.64,2.64),p.glow,3)
+    p.path(sample(v=>pt(v,f(v)),300,-2.64,2.64),mint,3)
     const edge=(a:number)=>pt(a,f(x)+slope*(a-x))
     const undefinedSlope=kind&&x===0&&abs(h)<1e-8
     if(!undefinedSlope)p.edge(edge(-3),edge(3),orange,1.8)
@@ -232,24 +232,24 @@ export const curves:Record<string,Scene> = {
     for(let i=0;i<n;i++){
       const f=(s:number)=>polar(...center,188*(1-s),i*TAU/n-PI/2-Math.log(Math.max(.0001,1-s))/Math.tan(PI/n))
       p.path(sample(f,480),line,1.4)
-      p.path(sample(f,330,0,t),i%2?p.warm:p.glow,2.6)
+      p.path(sample(f,330,0,t),i%2?orange:mint,2.6)
       group.push(f(t))
     }
     p.path([...group,group[0]],fog,1.4)
     group.forEach((q,i)=>p.dot(q,i%2?orange:mint))
     return [['剩余半径',trim((1-t)*100)+'%'],['向内速度',trim(sin(PI/n),3)+' v']]
   },{duration:8}),
-  pendulum:scene([['青色摆长',0.3,2,1.45,0.05,' m'],['初始摆角',2,14,12,1,'°']],(p,t,[len,a])=>{
+  pendulum:scene([['绿摆长度',0.3,2,1.45,0.05,' m'],['初始摆角',2,14,12,1,'°']],(p,t,[len,a])=>{
     const period=(l:number)=>TAU*sqrt(l/9.81)
     for(const [x,l,ink] of [[250,len,mint],[550,1,orange]] as const){
       const o:Point=[x,60],r=l*157
       p.edge([x-57,60],[x+57,60],fog,3);p.dash(o,[x,389],line)
       p.path(sample(s=>polar(x,60,r,PI/2+a*DEG*s),60,-1,1),line,2)
       const q=polar(x,60,r,PI/2-a*DEG*cos(TAU*t*12/period(l)))
-      p.edge(o,q,ink,2);p.dot(o,white,4,false);p.dot(q,ink,13)
+      p.edge(o,q,ink,2);p.dot(o,ink,4,false);p.dot(q,ink,13)
       p.label(trim(l)+' m',[x,411],ink)
     }
-    return [['青色周期',trim(period(len))+' 秒'],['橙色周期',trim(period(1))+' 秒']]
+    return [['绿摆周期',trim(period(len))+' 秒'],['橙色周期',trim(period(1))+' 秒']]
   },{duration:12}),
   projectile:scene([['发射角',10,80,52,1,'°'],['初速度',8,24,20,1,' m/s']],(p,t,[deg,v])=>{
     const a=deg*DEG,g=9.81,time=2*v*sin(a)/g,range=v*v*sin(2*a)/g
@@ -261,15 +261,15 @@ export const curves:Record<string,Scene> = {
     p.dot(f(t),orange,8)
     return [['飞行时间',trim(time)+' s'],['射程',trim(range)+' m'],['最高点',trim(g*time*time/8)+' m']]
   },{duration:5}),
-  catenary:scene([['水平张力参数 a',116,480,146]],(p,t,[a])=>{
+  catenary:scene([['张力参数 a',116,480,146]],(p,t,[a])=>{
     const h=a*(Math.cosh(240/a)-1)
     const x=240*(2*t-1)
     const f=(s:number):Point=>[400+s,55+h-a*(Math.cosh(s/a)-1)]
     const g=(s:number):Point=>[400+s,55+h*(1-(s/240)**2)]
     p.path(sample(g,340,-240,240),orange,1.6)
-    p.path(sample(f,340,-240,240),p.glow,3)
-    for(const v of [-240,240])p.dot(f(v),white)
-    p.edge(f(x),g(x),white,2);p.dot(f(x),mint);p.dot(g(x),orange)
+    p.path(sample(f,340,-240,240),mint,3)
+    for(const v of [-240,240])p.dot(f(v),ink)
+    p.edge(f(x),g(x),ink,2);p.dot(f(x),mint);p.dot(g(x),orange)
     return [['下垂量',trim(h)],['与抛物线高度差',trim(abs(f(x)[1]-g(x)[1]),3)]]
   }),
   cardioid:scene([['光线数量',24,540,240,4]],(p,t,[n])=>{
@@ -278,14 +278,14 @@ export const curves:Record<string,Scene> = {
     for(let i=0;i<n;i++)p.edge(at(i/n),at(2*i/n),i/n<=t?mint+'63':sky+'32',.95)
     p.edge(at(0),at(t),orange,2)
     p.edge(at(t),at(2*t),orange,2)
-    p.dot(at(0),white);p.dot(at(t),orange)
+    p.dot(at(0),ink);p.dot(at(t),orange)
     return [['入射点极角',trim(360*t,1)+'°'],['下一落点',trim((720*t)%360,1)+'°']]
   }),
   'standing-wave':scene([['振动阶数',1,8,3],['振幅',25,153,102]],(p,t,[n,A])=>{
     p.edge([70,222],[730,222])
     const wave=(c:number)=>sample(s=>[70+660*s,222+A*c*sin(n*PI*s)])
     for(const c of [-1,1])p.path(wave(c),line,1.4)
-    p.path(wave(cos(TAU*n*t*2)),p.glow,3)
+    p.path(wave(cos(TAU*n*t*2)),mint,3)
     for(let i=0;i<=n;i++)p.dot([70+660*i/n,222],orange,4)
     return [['波节',n+1],['波腹',n],['频率',n+' 倍基频']]
   },{duration:12,start:.31}),
@@ -294,11 +294,11 @@ export const curves:Record<string,Scene> = {
     const point=(s:number):Point=>[400+v*(s-5),222]
     for(let s=Math.floor(time/T)*T; s>time-13;s-=T){
       const r=(time-s)*70
-      p.circle(point(s),r,p.glow,1.7)
+      p.circle(point(s),r,mint,1.7)
     }
     p.edge([0,222],[800,222])
     p.dot(point(time),orange,9)
-    p.label('声源',[point(time)[0],187],white)
+    p.label('声源',[point(time)[0],187],ink)
     return [['前方频率',trim(1/T/(1-ratio))+' Hz'],['后方频率',trim(1/T/(1+ratio))+' Hz']]
   }),
   epicycloid:scene([['大圆与小圆半径比',1,12,4]],(p,t,[k])=>{
@@ -308,7 +308,7 @@ export const curves:Record<string,Scene> = {
     p.circle(center,k*r,sky+'b0',2)
     p.circle(o(t),r,mint,1.8,mint+'16')
     p.edge(o(t),f(t),orange,2)
-    p.dot(o(t),white,4)
+    p.dot(o(t),ink,4)
     p.trace(f,t,800)
     return [['公转',trim(t)+' 圈'],['自转',trim(t*(k+1))+' 圈'],['尖点数',k]]
   })

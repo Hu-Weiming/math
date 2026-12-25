@@ -20,10 +20,11 @@ export function drawPatternPreview(canvas:HTMLCanvasElement,id:string):void {
   if(!scene||!ctx)return
   ctx.save()
   ctx.setTransform(1,0,0,1,0,0)
-  ctx.clearRect(0,0,canvas.width,canvas.height)
+  ctx.fillStyle='#edf5ef'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
   const pen=new Pen(ctx,true,true,true)
-  const scale=canvas.height/444
-  ctx.setTransform(scale,0,0,scale,canvas.width/2-400*scale,0)
+  const scale=Math.min(canvas.width/800,canvas.height/444)
+  ctx.setTransform(scale,0,0,scale,canvas.width/2-400*scale,canvas.height/2-222*scale)
   const values=scene.controls.map(c=>c[3])
   if(id==='spirograph') values[0]=48
   if(id==='lissajous') values[2]=33

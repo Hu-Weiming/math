@@ -1,24 +1,28 @@
-import { TAU, scene, trim, type Point, type Scene, type Pen } from './pen'
+import { TAU, scene, trim, type Point, type Scene } from './pen'
 
 export const focalPoints: Record<string,Point> = {
   mandelbrot: [-.743643887037151,.13182590420533],
-  julia: [0,0],
-  newton: [0,0],
+  // An inverse image of the repelling fixed point for c = -.8 + .156i.
+  julia: [-.3342120982507089,-.21936949473842934],
+  // A boundary between two basins at Im(z) = .41 for z³ = 1.
+  newton: [.5231094735208899,.41],
 }
 
 export const magnification=(t:number)=> 2**(t*14)
-const baseWidth=(id:string)=>id==='mandelbrot'? 5 : id==='julia' ? 4.9 : 4.8
-export function focus(id:string, t:number, center: Point, [x,y]:Point):Point{
-  const unit=baseWidth(id)/magnification(t)/800
-  return [center[0]+unit*(x-400),center[1]-unit*(y-222)]
+export function span(id:string,aspect:number,t:number){
+  return Math.max(id==='julia'?4:3.65,(id==='mandelbrot'?2.5:2.75)*aspect)/magnification(t)
+}
+export function focus(id:string,t:number,center:Point,[x,y]:Point,aspect:number):Point{
+  const width=span(id,aspect,t)
+  return [center[0]+width*(x-.5),center[1]-width*(y-.5)/aspect]
 }
 
 // Pixel colors are interpolated in a small lookup table, not in the escape loop.
 const pigments = [
-  [8,17,34], [17,40,80], [28,103,146], [42,188,186], [151,247,213],
-  [255,244,212], [255,154,113], [165,90,183], [64,60,148], [8,17,34]
+  [240,248,242], [209,235,222], [99,185,159], [13,120,105], [28,72,101],
+  [65,95,158], [243,185,108], [225,96,59], [111,67,112], [240,248,242]
 ]
-const palette=Array.from({length:1024},(_,i)=>{
+export const palette=Array.from({length:1024},(_,i)=>{
   const x=(pigments.length-1)*i/1024
   const a=Math.floor(x),ratio=x-a
   return pigments[a].map((v,k)=>Math.round(v+(pigments[a+1][k]-v)*ratio))
@@ -41,7 +45,7 @@ function quadratic(a:number,b:number,limit:number,julia:boolean,cx:number,cy:num
   return -1
 }
 
-const basins=[[101,237,206],[180,139,252],[255,165,113],[83,159,251],[251,117,170],[241,219,137]]
+export const basins=[[109,207,163],[153,145,226],[246,170,101],[83,159,221],[228,108,153],[224,203,116]]
 function newton(x:number,y:number,n:number,limit:number){
   for(let k=1;k<=limit;k++){
     let re=x,im=y
@@ -61,24 +65,22 @@ function newton(x:number,y:number,n:number,limit:number){
   return -1
 }
 
-const images=new WeakMap<CanvasRenderingContext2D,HTMLCanvasElement>()
-function plot(p:Pen,id:string,t:number,params:number[],center:Point){
+export interface Region {
+  id:string
+  params:number[]
+  center:Point
+  width:number
+  height:number
+  step:number
+  row:number
+  rows:number
+}
+export function sampleRegion({id,params,center,width,height,step,row,rows}:Region){
   const julia=id==='julia', isNewton=id==='newton'
   const [a,b]=params,limit=params[params.length-1]
-  // Moving the viewport uses a coarser grid. A stationary frame is resampled.
-  const cap=p.active ? (isNewton ? 264:320) : (isNewton ? 1080:1320)
-  const width=Math.min(cap,p.c.canvas.width), height=Math.round(width*444/800)
-  const step=baseWidth(id)/magnification(t)/width
-  let image=images.get(p.c)
-  if(!image) {
-    image=document.createElement('canvas')
-    images.set(p.c,image)
-  }
-  image.width=width;image.height=height
-  const ctx=image.getContext('2d')!
-  const frame=ctx.createImageData(width,height)
+  const frame=new ImageData(width,rows)
   let index=0
-  for(let j=0;j<height;j++){
+  for(let j=row;j<row+rows;j++){
     const y=center[1]-(j+.5-height/2)*step
     for(let i=0;i<width;i++){
       const x=center[0]+(i+.5-width/2)*step
@@ -87,7 +89,7 @@ function plot(p:Pen,id:string,t:number,params:number[],center:Point){
       if(k<0) color=inside
       else if(isNewton) {
         color=basins[Math.floor(k/1000)]
-        v=.16+.84*Math.exp(-.13*Math.max(k%1000-3,0))
+        v=.36+.64*Math.exp(-.07*Math.max(k%1000-3,0))
       } else {
         const pos= Math.floor(23*Math.pow(k,.91)+44*Math.log(1+k))%1024
         color=palette[pos]
@@ -98,20 +100,33 @@ function plot(p:Pen,id:string,t:number,params:number[],center:Point){
       frame.data[index++]=255
     }
   }
-  ctx.putImageData(frame,0,0)
-  p.c.drawImage(image,0,0,800,444)
+  return frame
 }
-const inside=[5,10,22]
+export const inside=[16,54,61]
+
+export function hasDetail(id:string,params:number[],center:Point,t:number,aspect:number){
+  const width=12,height=Math.max(6,Math.round(width/aspect))
+  const {data}=sampleRegion({id,params,center,width,height,step:span(id,aspect,t)/width,row:0,rows:height})
+  for(let i=4;i<data.length;i+=4){
+    if(Math.abs(data[i]-data[0])+Math.abs(data[i+1]-data[1])+Math.abs(data[i+2]-data[2])>9)return true
+  }
+  return false
+}
 
 function picture(id:string):Scene{
   return scene(
-    id==='newton' ? [['方程次数 n',2,6,3],['迭代上限',5,48,30]] :
+    id==='newton' ? [['方程次数 n',2,6,3],['迭代上限',5,80,52]] :
     id==='julia' ? [['常数实部',-1.5,1,-.8,.001],['常数虚部',-1,1,.156,.001],['迭代上限',30,300,120,10]] :
     [['迭代上限',30,500,190,10]], (p,t,params,{center})=>{
-      plot(p,id,t,params,center)
+      // Thumbnails use a single CPU pass. The interactive viewer owns a
+      // separate asynchronous renderer, so previews never allocate workers.
+      if(p.preview){
+        const {width,height}=p.c.canvas
+        p.c.putImageData(sampleRegion({id,params,center,width,height,step:span(id,width/height,t)/width,row:0,rows:height}),0,0)
+      }
       return [['放大',trim(magnification(t),1)+'×'],['中心实部',trim(center[0],7)],['中心虚部',trim(center[1],7)]]
     },
-    {start:0,paused:true,drag:true,duration:21,hint:'点击任意位置放大，重置回到全景'}
+    {start:0,paused:true,drag:true,duration:21,hint:'点一下颜色交界的地方，就能放大两倍。'}
   )
 }
 export const escapes:Record<string,Scene>=Object.fromEntries(Object.keys(focalPoints).map(id=>[id,picture(id)]))
