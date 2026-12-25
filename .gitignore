@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.cache/
+*.log
+.vite/
+*.local
+.DS_Store
+design/
+Math-策划草案.md
+AGENTS.md
+.env
+.env.*
+.codex/
+.agents/
