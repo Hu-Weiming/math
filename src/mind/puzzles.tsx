@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
-import { ArrowLeftRight, ChevronRight, Crown, Droplets, Lightbulb, Pause, Play, Trash2 } from 'lucide-react'
-import { Actions, Note, Row, Score, Slider, Tip, pct, pick, range, sum, useMoves } from './controls'
+import { Crown, Lightbulb } from 'lucide-react'
+import { Actions, Note, Row, Score, Slider, Tip, pct, pick, range, sum, useMoves, useDrag } from './controls'
 
 const labels = ['A','B','C']
 // Each array slot is a disk (smallest first), each value is its peg.
@@ -13,11 +13,13 @@ function hanoiStep(disks:number[], n=disks.length, target=2):number[] | undefine
   return hanoiStep(disks,n-1,spare) ?? [from,target]
 }
 
-function Tower({size}:{size:number}) {
-  const {current,move,count,undo}=useMoves(range(size).map(()=>0))
+function Tower({size,history,save}:{size:number,history:number[][],save:(h:number[][])=>void}) {
+  const current=history[history.length-1]
+  const count=history.length-1
   const [picked,select]=useState(-1)
   const [error,warn]=useState('')
   const [auto,play]=useState(false)
+  const dragged=useRef(false)
   const tower = useRef<HTMLDivElement>(null)
   const positions = useRef<{x:number,y:number}[]>([])
   const top=(i:number)=>current.indexOf(i)
@@ -38,7 +40,7 @@ function Tower({size}:{size:number}) {
       const x=box.x-board.x, y=box.y-board.y
       positionsNow[n]={x,y}
       const last=old[n]
-      if(!last||Math.abs(x-last.x)<board.width/5||matchMedia('(prefers-reduced-motion: reduce)').matches||!disk.animate)continue
+      if(dragged.current||!last||Math.abs(x-last.x)<board.width/5||matchMedia('(prefers-reduced-motion: reduce)').matches||!disk.animate)continue
       const tx=(dx:number,dy:number)=>'translate('+dx+'px,'+dy+'px)'
       disk.animate([
         {transform:tx(last.x-x,last.y-y),zIndex:3},
@@ -48,22 +50,37 @@ function Tower({size}:{size:number}) {
       ],{duration:size>=5?300:440,easing:'ease-in-out'})
     }
     positions.current=positionsNow
+    dragged.current=false
   },[current,size])
   function apply(a:number,b:number) {
-    move(current.map((peg,i)=>i===top(a)?b:peg))
+    save([...history,current.map((peg,i)=>i===top(a)?b:peg)])
     select(-1)
     warn('')
+  }
+  const legal=(from:number,to:number)=>from!==to && (top(to)===-1||top(to)>top(from))
+  function drop(a:number,b:number) {
+    if(auto||done||top(a)<0)return
+    if(!legal(a,b)) {
+      select(a)
+      warn('大盘放不在小盘上。换根柱子试试。')
+    } else {
+      dragged.current=!!drag
+      apply(a,b)
+    }
   }
   function tap(i:number) {
     if(auto||done) return
     warn('')
     if(picked===-1){
-      if(top(i)<0) warn('空柱上没有圆盘，请先选一根有圆盘的柱子。')
+      if(top(i)<0) warn('这根柱子是空的。先选一根有盘子的柱子。')
       else select(i)
     } else if(i===picked) select(-1)
-    else if(top(i)!==-1&&top(i)<top(picked)) warn('不能将大盘压在小盘上，请选择另一根柱子。')
-    else apply(picked,i)
+    else drop(picked,i)
   }
+  const {drag,bind}=useDrag(tap,drop,i=>!auto&&!done&&top(i)!==-1)
+  const source=drag?.from??picked
+  const available=labels.filter((_,i)=>legal(source,i))
+  const moved=count?current.findIndex((v,i)=>v!==history[count-1][i]):-1
   useEffect(()=>{
     if(!auto) return
     if(!next) {play(false);return}
@@ -72,30 +89,48 @@ function Tower({size}:{size:number}) {
   })
   return <>
     <div ref={tower} className="mind-tower">
-      {labels.map((name,i)=>
-        <button key={name} onClick={()=>tap(i)} aria-pressed={picked===i}
-          aria-label={name+' 柱，'+(top(i)<0?'空柱':'顶盘 '+(top(i)+1))}>
+      {labels.map((name,i)=>{
+        const allowed=source!==-1&&legal(source,i)
+        const state=allowed?'可放':source===i?'已选':i===2?'目标':''
+        return <button key={name} {...bind(i)} disabled={auto||done} aria-pressed={source===i}
+          className={allowed?(drag?.over===i?'can-drop over':'can-drop'):''}
+          aria-label={name+' 柱，'+(top(i)<0?'空柱':'顶盘 '+(top(i)+1))+(state?'，'+state:'')}>
           <span className="mind-peg"/>
-          {current.map((peg,d)=>peg===i?<i key={d} data-disk={d} style={{width:(24+68*(d+1)/size)+'%',background:'linear-gradient(165deg, hsl('+(161+d*17)+' 85% 77%),hsl('+(162+d*17)+' 65% 48%))'}}>{d+1}</i>:null)}
-          <span className="mind-base">{name}{i===2?' · 目标':''}</span>
-        </button>)}
+          {current.map((peg,d)=>peg===i?<i key={d} data-disk={d} style={{
+            width:(24+68*(d+1)/size)+'%',
+            background:['#7653b3','#6350a7','#4e4490','#3f3678','#363263','#2a264d'][d],
+            ...(drag?.from===i&&d===top(i)?{transform:'translate('+drag.x+'px,'+drag.y+'px)',zIndex:4}:{}),
+          }}>{d+1}</i>:null)}
+          <span className="mind-base">{name} {state}</span>
+        </button>
+      })}
     </div>
+    <Note success={done} warn={!!error}>{error||(done?'全部到达 C 柱！'+(count===2**size-1?'正好用了最少步数。':'比最短路线多 '+(count-2**size+1)+' 步。'):
+      auto?'正在把全部圆盘移向 C 柱。':source<0?
+      moved<0?'拖动顶盘，或依次点两根柱子。':(moved+1)+' 号盘从 '+labels[history[count-1][moved]]+' 柱移到了 '+labels[current[moved]]+' 柱。':available.length?
+      '可以放到 '+available.join(' 或 ')+' 柱。再点原柱取消。':'这个盘暂时移不动。再点一次取消。')}</Note>
     <Row>
-      <Score label="已用步数">{count}</Score><Score label="最少步数">{2**size-1}</Score>
-      <button disabled={done} className="mind-primary" onClick={()=>{select(-1);warn('');play(!auto)}}>
-        {auto?<><Pause size={15}/>暂停</>:<><Play size={15}/>自动演示</>}
-      </button>
-      <button disabled={done||auto} onClick={()=>next&&apply(next[0],next[1])}><ChevronRight size={16}/>下一步</button>
-      <Actions undo={undo&&!auto?()=>{undo();select(-1);warn('')}:undefined}/>
+      <span>已走 <b>{count}</b> 步，最少 {2**size-1} 步</span>
+      <button disabled={done} className="mind-primary" onClick={()=>{select(-1);warn('');play(!auto)}}>{auto?'暂停':'自动演示'}</button>
+      <button disabled={done||auto} onClick={()=>next&&apply(next[0],next[1])}>下一步</button>
+      <Actions undo={count&&!auto?()=>{save(history.slice(0,-1));select(-1);warn('')}:undefined}/>
+      <button disabled={!count&&!auto} onClick={()=>{play(false);save([history[0]]);select(-1);warn('')}}>重玩</button>
     </Row>
-    <Note success={done} warn={!!error}>{error||(done?'全部到达 C 柱！'+(count===2**size-1?'你做到了最少步数。':'比最短路径多 '+(count-2**size+1)+' 步。'):auto?'演示中 · 正在把全部圆盘移向 C 柱。':picked<0?'先点起点柱，再点终点柱。每次移动顶盘，大盘不能放到小盘上。':labels[picked]+' 柱的顶盘已选中。点另一根柱子移动，点原柱取消。')}</Note>
   </>
 }
+
 function Hanoi(){
   const [size,set]=useState(3)
-  return <div className="mind-stack">
+  // Keep a separate undo stack per disk count so switching never abandons a game.
+  const [games,write]=useState<Record<number,number[][]>>(()=>Object.fromEntries(
+    [2,3,4,5,6].map(n=>[n,[range(n).map(()=>0)]])
+  ))
+  const others=Object.keys(games).filter(n=>Number(n)!==size&&games[+n].length>1)
+  return <div className="mind-stack mind-hanoi">
+    <p>把盘子都移到 C 柱。一次只移一个，大盘不能压小盘。</p>
     <Slider label="圆盘数量" value={size} min={2} max={6} onChange={set}/>
-    <Tower key={size} size={size}/>
+    <Tower key={size} size={size} history={games[size]} save={h=>write({...games,[size]:h})}/>
+    {others.length>0&&<small>已保留 {others.join('、')} 盘的进度。调回原来的盘数就能接着玩。</small>}
   </div>
 }
 function xor(piles:number[]) {return piles.reduce((s,n)=>s^n,0)}
@@ -128,10 +163,10 @@ function Nim(){
         <div>{range(v).map(m=>
           <button key={m} aria-pressed={i===j&&m>=v-n}
             aria-label={'从 '+labels[j]+' 堆取走 '+(v-m)+' 颗'} onClick={()=>set([j,v-m])}/>)}</div>
-        <span>{v} 颗</span><code>{v.toString(2).padStart(3,'0')}</code>
+        <span>{v} 颗</span><code>{v.toString(2)}</code>
       </div>)}
     </div>
-    <Row><Score label="异或和">{xor(piles).toString(2).padStart(3,'0')}</Score>
+    <Row><Score label="异或和">{xor(piles).toString(2)}</Score>
       <button className="mind-primary" disabled={i<0} onClick={play}>{i<0?'请先选择石子':'从 '+labels[i]+' 堆取 '+n+' 颗'}</button>
       <Actions undo={undo?()=>{undo();set([-1,-1])}:undefined}/>
     </Row>
@@ -301,7 +336,7 @@ function River(){
   return <div className="mind-stack">
     <strong>把农夫和三件货物都送到右岸</strong>
     <div className="mind-banks">{[0,1].map(v=><div key={v}>
-      <b>{v?'右岸':'左岸'}</b>{['农夫 · 船',...cargo].map((name,i)=>current[i]===v?<i key={name}>{name}</i>:null)}
+      <b>{v?'右岸':'左岸'}</b>{['农夫，船',...cargo].map((name,i)=>current[i]===v?<i key={name}>{name}</i>:null)}
     </div>)}</div>
     <Row><span>{side?'返回左岸':'前往右岸'}</span>
       {['空船',...cargo].map((name,i)=><button key={i} disabled={done||current[i]!==side} onClick={()=>ferry(i)}>{i?'带':''}{name}</button>)}
@@ -329,9 +364,9 @@ function Jugs(){
         <div className="mind-jug" style={{height:capacities[i]*34}}>
           <i style={{height:pct(n/capacities[i])}}/><b>{n} / {capacities[i]} L</b>
         </div>
-        <Row><button disabled={solved||n===capacities[i]} onClick={()=>move(current.map((v,k)=>i===k?capacities[k]:v))}><Droplets size={15}/>装满</button>
-          <button disabled={solved||!n} onClick={()=>move(current.map((v,k)=>i===k?0:v))}><Trash2 size={15}/>倒空</button></Row>
-        <button disabled={solved||!n||current[1-i]===capacities[1-i]} onClick={()=>pour(i)}><ArrowLeftRight size={15}/>倒入{capacities[1-i]}升壶</button>
+        <Row><button disabled={solved||n===capacities[i]} onClick={()=>move(current.map((v,k)=>i===k?capacities[k]:v))}>装满</button>
+          <button disabled={solved||!n} onClick={()=>move(current.map((v,k)=>i===k?0:v))}>倒空</button></Row>
+        <button disabled={solved||!n||current[1-i]===capacities[1-i]} onClick={()=>pour(i)}>倒入{capacities[1-i]}升壶</button>
       </div>)}</div>
     <Row><Score label="已操作">{count} 次</Score><Actions undo={undo}/></Row>
     <Note success={solved}>{solved?'量出了 4 升水！':'互相倒水时，倒到原壶空了或目标壶满了为止。'}</Note>
@@ -350,7 +385,7 @@ function Torch(){
   return <div className="mind-stack">
     <strong>挑选一到两人，带着手电过桥</strong>
     <div className="mind-banks">{[0,1].map(v=><div key={v}>
-      <b>{v?'右岸':'左岸'} {side===v?' · 有手电':''}</b>
+      <b>{v?'右岸':'左岸'} {side===v?'，有手电':''}</b>
       {pos.map((p,i)=>p===v?<button aria-pressed={party.includes(i)} disabled={done||side!==p||(!party.includes(i)&&party.length===2)} key={i}
         onClick={()=>set(party.includes(i)?party.filter(n=>n!==i):[...party,i])}>{crossing[i]} 分钟</button>:null)}
     </div>)}</div>
@@ -381,11 +416,11 @@ function Ring({size}:{size:number}) {
       <circle cx="160" cy="160" r="132" stroke="#374b63" fill="none" strokeDasharray="3 8"/>
       {range(size).map(i=>{
         const angle=i*2*Math.PI/size,x=160+132*Math.sin(angle),y=160-132*Math.cos(angle)
-        const color=!left.includes(i)?'#253445':i===left[start]?'#52e4c2':i===left[next]?'#ffad78':'#af9aff'
+        const color=!left.includes(i)?'#aab8b4':i===left[start]?'#087459':i===left[next]?'#b34318':'#564e87'
         return <g key={i}><circle cx={x} cy={y} r={size>17?15:18} stroke={color} fill={color} fillOpacity=".1"/><text x={x} y={y+5} fill={color}>{i+1}</text></g>
       })}
-      <text x="160" y="145" fill="#98adbf">{finished?'最后留下':'剩余人数'}</text>
-      <text x="160" y="187" fill="#52e4c2" fontSize="30">{finished?left[0]+1+' 号':left.length}</text>
+      <text x="160" y="145" fill="#536961">{finished?'最后留下':'剩余人数'}</text>
+      <text x="160" y="187" fill="#087459" fontSize="30">{finished?left[0]+1+' 号':left.length}</text>
     </svg>
     <div className="mind-stack">
       <strong>从 1 号开始，报到 2 的人出列</strong>
@@ -427,7 +462,7 @@ function Fifteen(){
       <strong>从左到右升序排列，右下留空</strong>
       <Row><Score label="逆序数">{inversions}</Score><Score label="空格自底行号">{row}</Score><Score label="总和">{inversions+row}</Score></Row>
       <Note success={done}>{impossible?'仅互换 14、15 后总和变偶，永远到不了总和为奇数的目标。':done?'复原成功，一共移动 '+count+' 步。':'点击亮起的数字，将它移入空格。试试总和的奇偶性会改变吗？'}</Note>
-      <Row><button onClick={()=>change(!impossible)}>{impossible?'返回可解棋盘':'对照 · 无解棋盘'}</button><Actions undo={impossible?undefined:undo}/></Row>
+      <Row><button onClick={()=>change(!impossible)}>{impossible?'返回可解棋盘':'对照无解棋盘'}</button><Actions undo={impossible?undefined:undo}/></Row>
     </div>
   </div>
 }
@@ -451,7 +486,7 @@ function Sudoku(){
     <div className="mind-board mind-sudoku">{current.map((v,i)=>
       <button key={i} aria-pressed={cell===i} disabled={!!fixed[i]||solved}
         aria-label={'第 '+(Math.floor(i/4)+1)+' 行，第 '+(i%4+1)+' 列，'+(v||'空')}
-        className={fixed[i]?'mind-fixed':''} onClick={()=>select(i)}>{v||'·'}</button>)}</div>
+        className={fixed[i]?'mind-fixed':''} onClick={()=>select(i)}>{v||''}</button>)}</div>
     <div className="mind-stack">
       <strong>每行、每列、每一宫各填 1 到 4</strong>
       <Row>{[1,2,3,4].map(n=><button key={n} disabled={!candidate(n)||solved} onClick={()=>fill(n)}>{n}</button>)}</Row>
@@ -484,9 +519,9 @@ function Coins(){
     </button>)}</div>
     <div className="mind-stack">
       <strong>九枚硬币，哪枚更轻？</strong>
-      {results.map((str,i)=><span key={i}>第 {i+1} 次 · {str}</span>)}
+      {results.map((str,i)=><span key={i}>第 {i+1} 次，{str}</span>)}
       <Note success={done&&guess===answer}>{done?(guess===answer?'答对了！':'你选了 '+(guess+1)+' 号。')+'偏轻的是 '+(answer+1)+' 号。':guessing?'点击你认为偏轻的那一枚，提交答案。':'点击硬币切换未选、左盘、右盘，两盘数量相等时可称量。最多两次。'}</Note>
-      {!guessing&&<Row><button className="mind-primary" disabled={!left.length||left.length!==right.length} onClick={weigh}>称量 · {left.length} 对 {right.length}</button></Row>}
+      {!guessing&&<Row><button className="mind-primary" disabled={!left.length||left.length!==right.length} onClick={weigh}>称量 {left.length} 对 {right.length}</button></Row>}
       {!done&&results.length<2&&<button onClick={()=>change(!choosing)}>{guessing?'返回称量':'我知道答案了'}</button>}
     </div>
   </div>

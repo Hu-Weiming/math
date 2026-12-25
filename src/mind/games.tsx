@@ -1,5 +1,5 @@
 import { useState, type ComponentType } from 'react'
-import { Bot, Hand, Minus, Plus, Scissors, UserRound, Mountain } from 'lucide-react'
+import { Hand, Minus, Plus, Scissors, Mountain } from 'lucide-react'
 import { matrices, type Matrix, type Payoff } from './data'
 import { Actions, Note, Row, Score, Slider, Tip, pct, pick, range, shuffle, sum, useMoves } from './controls'
 
@@ -8,7 +8,7 @@ function PayTable({matrix, selected, reveal=false, highlight=-1}:{
 }) {
   const {actions,pay} = matrix
   return <div className="mind-pay">
-    <div className="mind-legend"><span><UserRound size={15}/>你 · 行</span><span><Bot size={16}/>对手 · 列</span></div>
+    <div className="mind-legend"><span>横排是你</span><span>竖列是对手</span></div>
     <div className="mind-gridpay">
       <span>得分</span>{actions.map(name=><span key={name}>{name}</span>)}
       {actions.map((name,r)=><div className="mind-payrow" key={name}>
@@ -49,12 +49,12 @@ export function PayGame({id}:{id:string}) {
   }
   const mine=selected===undefined?-1:Math.floor(selected/2)
   const other=selected===undefined?-1:selected%2
-  return <div className="mind-split">
+  return <div className="mind-split mind-decision">
     <div><PayTable matrix={{actions,pay}} selected={selected} reveal={reveal} highlight={fixed}/>
       <details className="mind-edit">
         <summary>修改收益，观察均衡</summary>
         <select aria-label="选择待修改的格子" value={cell} onChange={e=>edit(+e.currentTarget.value)}>
-          {pay.map((_,i)=><option key={i} value={i}>你{actions[Math.floor(i/2)]} · 对手{actions[i%2]}</option>)}
+          {pay.map((_,i)=><option key={i} value={i}>你{actions[Math.floor(i/2)]}，对手{actions[i%2]}</option>)}
         </select>
         {['你的分数','对手分数'].map((label,k)=><Row key={label}>
           <span>{label}</span>
@@ -66,17 +66,21 @@ export function PayGame({id}:{id:string}) {
       </details>
     </div>
     <div className="mind-stack">
-      <strong>这一轮，你怎么选？</strong>
+      <strong>同时选一次。你想怎么做？</strong>
       <label className="mind-field">对手策略
         <select value={fixed} onChange={e=>{lock(+e.currentTarget.value);setSelected(undefined)}}>
-          <option value="-1">等概率随机</option>
+          <option value="-1">随机，各占一半</option>
           {actions.map((name,i)=><option value={i} key={name}>锁定{ name }</option>)}
         </select>
       </label>
       <Row>{actions.map((name,i)=><button className={mine===i?'mind-primary':''} key={name} onClick={()=>setSelected(i*2+(fixed<0?pick(2):fixed))}>{name}</button>)}</Row>
-      {selected===undefined?<Note>单轮同时决策，各自只追求自己的分数。选择一次行动，查看双方得分。</Note>:
-        <Note success>你{actions[mine]}，得 {pay[selected][0]} 分。对手{actions[other]}，得 {pay[selected][1]} 分。
-          <br/>若只有你改选，你会得到 {pay[(1-mine)*2+other][0]} 分。</Note>}
+      {selected===undefined?<Note>点选后立刻看得分。每格前面是你的分数，后面是对手的。</Note>:
+        <Note success>
+          {id==='prisoners-dilemma'&&selected===3&&pay===original.pay?
+            '你们都选了背叛，各得 1 分。如果都合作，每人能得 3 分。':
+            <>你{actions[mine]}，得 {pay[selected][0]} 分。对手{actions[other]}，得 {pay[selected][1]} 分。
+              <br/>只有你改选，就能得 {pay[(1-mine)*2+other][0]} 分。</>}
+        </Note>}
       <button onClick={()=>show(!reveal)}>{reveal?'收起':'分析'}最佳回应与均衡</button>
       {reveal&&<Note>{stable.length ? '没有人愿意单独改选的结果为 '+stable.join('、')+'。':'没有纯策略均衡。每一格至少有一方能通过改选得到更高分。'}</Note>}
     </div>
@@ -98,7 +102,7 @@ function Repeated() {
       <PayTable matrix={matrices['prisoners-dilemma']} selected={current}/>
       <div className="mind-trail">{range(10).map(i=><div key={i}>
         <small>{i+1}</small>
-        {['你','对手'].map((_,j)=><b key={j}>{i<count?pay[turns[i]][j]:'·'}</b>)}
+        {['你','对手'].map((_,j)=><b key={j}>{i<count?pay[turns[i]][j]:''}</b>)}
       </div>)}</div>
     </div>
     <div className="mind-stack">
@@ -131,7 +135,7 @@ function Rps() {
   return <div className="mind-split">
     <div className="mind-stack">
       <strong>电脑的出拳权重</strong>
-      {weights.map((n,i)=><Slider key={i} min={1} label={fists[i]+' · '+pct(n/total)} value={n} onChange={v=>{set(weights.map((a,j)=>j===i?v:a)); update({me:-1,other:-1,n:0,score:0})}}/>)}
+      {weights.map((n,i)=><Slider key={i} min={1} label={fists[i]+'，'+pct(n/total)} value={n} onChange={v=>{set(weights.map((a,j)=>j===i?v:a)); update({me:-1,other:-1,n:0,score:0})}}/>)}
     </div>
     <div className="mind-stack">
       <Row><Score label="出拳次数">{stats.n}</Score><Score label="总得分">{stats.score}</Score></Row>
@@ -244,7 +248,7 @@ function Cycle(){
         <Slider key={label} label={label} value={counts[i]} min={1} max={9} unit=" 人" onChange={v=>set(counts.map((c,j)=>j===i?v:c))}/>)}
     </div>
     <div className="mind-stack">
-      <strong>两两比较 · 共 {total} 票</strong>
+      <strong>两两比较，共 {total} 票</strong>
       <div className="mind-bars">{wins.map((n,i)=><div key={i}>
         <span>{names[i]}　{n}</span><div><i style={{width:pct(n/total)}}/><i style={{width:pct(1-n/total)}}/></div><b>{total-n}　{names[(i+1)%3]}</b>
       </div>)}</div>

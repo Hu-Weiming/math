@@ -1,4 +1,5 @@
 import type { Topic } from '../types'
+import { everyday, dailyRiddles, type Riddle } from './everyday'
 
 // The same payoff data feeds both the table and the equilibrium analysis.
 // Rows are the visitor's actions, columns are their opponent's.
@@ -19,8 +20,7 @@ function entry(category: Kind) {
 }
 const game = entry('games')
 const puzzle = entry('puzzles')
-type Riddle = { answers: string[], right: number, hint: string, board?: string[][] }
-export const riddles: Record<string, Riddle> = {}
+export const riddles: Record<string, Riddle> = {...dailyRiddles}
 function quiz(topic:Topic, answers:string[], right:number, hint:string, board?:string[][]) {
   riddles[topic.id] = {answers, right, hint, board}
   return topic
@@ -89,11 +89,6 @@ const games: Topic[] = [
     '先站在乙的位置。每种合法提议都比拒绝得到的零更多，所以乙总愿接受。甲预见到这一点，比较剩下的代币，给得越少自己留下的越多。',
     '应给乙一枚，甲自己留九枚。真实的人可能在乎公平或愿意惩罚不公平，结论依赖题目中的偏好设定。'),
     ['给 5 枚','给 1 枚','给 9 枚'], 1, '先考虑乙在最后一步会怎么选。'),
-  quiz(game('cake','公平分蛋糕',1,'口味不同的两个人，怎样保证自己至少拿到一半？',
-    '甲爱奶油，乙爱水果，两人都能按自己的喜好估算任意部分的价值，且价值可相加。甲能精确切成两块，怎样让双方各自都有办法保证至少拿到自己心中的一半？',
-    '甲按自己的估值切成等值两块，拿到任意一块都值一半。乙先挑自己更喜欢的一块，两块价值相加为全部，较大值不会小于一半。',
-    '甲按自己的估值平分，乙先选。保证各自至少一半并不要求重量相等，也不能由此推断双方对彼此的份额估值相同。'),
-    ['按重量分，甲先选','甲随意切并先选','甲按自己估值平分，乙先选'],2,'如果甲无法选择最后留下哪块，会怎样切？'),
   quiz(game('minimax','保底策略',2,'对手看得见你的选择，怎样尽量守住最低得分？',
     '你先选一行，对手看完后选一列，让你的得分尽量低。表格内是你的得分。若只能固定选一行，哪一行能保证最高的最低收益？',
     '对手会在所选行内挑最小值。第一行至少拿 1 分，第二行至少拿 3 分，第三行至少拿 2 分。比较这些最坏结果，第二行最稳妥。',
@@ -415,9 +410,9 @@ const aliases:Record<string,string[]> = {
   'bridge-torch':['过桥'],
   domino:['多米诺骨牌','残缺棋盘'],
 }
-export const mindTopics: Topic[] = [...games, ...puzzles].map(topic=>({
+export const mindTopics: Topic[] = [...everyday, ...games, ...puzzles].map(topic=>({
   ...topic,
-  tags:[topic.category==='games'?'博弈论':'智力题',...(aliases[topic.id]??[])],
+  tags:[topic.category==='games'?'博弈论':'智力题',...topic.tags??[],...(aliases[topic.id]??[])],
   code:matrices[topic.id]?matrixCode(topic.id):snippets[topic.id]??topic.code,
 }))
 
