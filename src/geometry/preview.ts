@@ -6,14 +6,14 @@ import { Ink } from './ink'
 // The first three numbers are the visible model height and its center.
 type Frame = [height:number,x:number,y:number,p?:number,q?:number,yaw?:number,pitch?:number]
 const stills: Record<string, Frame> = {
-  'triangle-area':[317,-24,12,.875,.5],
+  'triangle-area':[288,0,0,1,.5],
   'triangle-perimeter':[420,0,0,.78,.7],
   'triangle-angles':[354,0,0,1,.35],
   pi:[430,-6,0,0],
   pythagoras:[340,0,0,.36],
   'circle-area':[342,0,0,.43,.215],
   parallelogram:[365,0,0,.71],
-  trapezoid:[342,-16,0,.89,.48],
+  trapezoid:[342,0,0,.89,.48],
   polygon:[350,0,0,.5],
   similar:[415,0,0,.45,.72],
   centroid:[345,0,0,.3],
@@ -26,7 +26,7 @@ const stills: Record<string, Frame> = {
   pizza:[315,0,0,.27,.76],
   paper:[336,-31,0,.47],
   track:[401,0,0,.98,.68],
-  cone:[352,0,8,.62,.86,-.28,.45],
+  cone:[320,0,8,.81,.91,-.28,.45],
   'cone-area':[273,0,-9,.64,.66,.39,.88],
   'cylinder-net':[310,0,0,.61,.73],
   'cone-volume':[348,0,0,.62],
@@ -58,7 +58,7 @@ export function drawGeometryPreview(canvas:HTMLCanvasElement,id:string):void {
   const solid=Object.hasOwn(solidControls,id)
   const controls=solid?solidControls[id]:flatControls[id]
   const [size,x,y,p=controls[2]??.5,q=controls[3]??.5,yaw=.58,pitch=.38]=frame
-  const scale=Math.min(height,width*.65)/size
+  const scale=Math.min(height,width*.53)/size
   const ink=new ThumbnailInk(ctx,solid?1.48:2.08)
   ctx.save()
   ctx.setTransform(1,0,0,1,0,0)

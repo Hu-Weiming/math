@@ -2,8 +2,8 @@ export type Point = [number, number]
 export type Metric = [string, string | number]
 export type Evidence = { value: string, value2?: string, metrics: Metric[] }
 export type Control = [parameter: string, parameter2?: string, start?: number, start2?: number]
-export const mint = '#5ae7c5', gold = '#ffb270', blue = '#78b8ff', violet = '#bb9aff'
-export const white = '#e0edf6', pale = '#94afc5'
+export const mint = '#087459', gold = '#b34e1e', blue = '#205f93', violet = '#6748a2'
+export const white = '#18352d', pale = '#536961'
 export const pi = Math.PI, tau = 2 * pi
 export const { sin, cos, sqrt, hypot, abs, min, max } = Math
 export const lerp = (a:number,b:number,t:number) => a+(b-a)*t
@@ -70,9 +70,7 @@ export class Ink {
     c.stroke()
   }
   dot(o:Point,color=mint,r=4.2) {
-    this.circle(o,r*2.35,color,color+'20',0)
-    this.circle(o,r,color,color,0)
-    this.circle(o,r*.4,white,white,0)
+    this.circle(o,r+1,'#ffffff',color,1.4)
   }
   label(o:Point,label:string,color=white,size=16) {
     const c=this.ctx
@@ -80,7 +78,7 @@ export class Ink {
     c.textAlign='center'
     c.textBaseline='middle'
     c.fillStyle=color
-    c.strokeStyle='#0b1722df'
+    c.strokeStyle='#ffffffd9'
     c.lineJoin='round'
     c.lineWidth=4
     c.strokeText(label,...o)

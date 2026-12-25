@@ -1,29 +1,88 @@
-.prob{max-width:930px;margin:auto;padding:30px 36px 0;line-height:1.8;color:#d8e2ec}
-.prob>p{max-width:730px;margin:auto;text-align:center;color:#bccbd7}
-.prob-doors,.prob-choice,.prob-meta,.prob-parameter{display:flex;align-items:center;justify-content:center;gap:16px}
-.prob-doors{margin:26px auto 20px}
-.prob-doors button{display:grid;width:clamp(85px,18vw,165px);justify-items:center;gap:8px;padding:16px 5px;border-radius:12px;background:linear-gradient(155deg,#39302c,#1b1f27);border:1px solid #785e49;color:#ffca87}
-.prob-doors button.selected,.prob-doors button:enabled:hover{color:var(--mint);border-color:#51ceb8;background:linear-gradient(155deg,#17373c,#101e28)}
-.prob-doors svg{width:clamp(42px,9vw,76px);height:auto;stroke-width:1.1}
-.prob-choice{flex-wrap:wrap;min-height:48px}
-.prob-choice button{min-height:42px}
-.prob-board{margin:24px auto;background:#111f2b;border:1px solid #263947;padding:22px 26px;border-radius:12px;font-size:14px}
-.prob-track{height:9px;border-radius:9px;background:#77669d;margin:14px 0;overflow:hidden}
-.prob-track i{height:100%;display:block;background:var(--mint);transition:width .3s}
-.prob-meta{gap:6px;justify-content:space-between;flex-wrap:wrap;color:#bbcad9}
-.prob-meta b,.prob-parameter strong{color:var(--mint);font-weight:500}
-.prob-parameter{flex-wrap:wrap;margin-top:20px;font-size:15px}
-.prob-parameter input{width:38%}
-.prob-chart{height:158px;margin:24px 0 44px;display:flex;justify-content:space-evenly;border-bottom:1px solid #425467;background:repeating-linear-gradient(0deg,#a0cee210 0 1px,transparent 1px 25%)}
-.prob-chart button{position:relative;flex:1;max-width:28%;transition:background .15s}
-.prob-chart button i,.prob-chart button b{position:absolute;bottom:0;left:12%;width:76%}
-.prob-chart button i{background:linear-gradient(#62dec0,#248c8c);transition:height .25s}
-.prob-chart button b{background:#ffb164;height:2px;width:92%;left:4%}
-.prob-chart button span{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:#a9b9c9;margin-top:7px}
-.prob-chart button.active{background:#7b9fba1f}
-.prob-chart button.active span{color:white}
-.prob-plane{display:block;width:min(100%,240px);border:1px solid #4c697b;margin:0 auto 20px}
-.prob-notice{display:block;color:#9caebe;font-size:13px;margin:-6px 0 16px;text-align:center}
-@media(max-width:650px){
-.prob{padding:20px 12px 0;font-size:14px}.prob-doors,.prob-choice,.prob .lab-controls,.prob-parameter{gap:9px}.prob-board{padding:16px 12px;font-size:13px}.prob-chart button span{font-size:10px}.prob .lab-controls{padding:16px 0}.prob .lab-controls .secondary,.prob .lab-controls .primary{padding:0 9px;font-size:13px}
+.prob {
+  container-type:inline-size;
+  font-size:15px;
+  line-height:1.55;
+  color:#18352d;
+  font-variant-numeric:tabular-nums;
 }
+.prob-stage {
+  background:#eff6ef;
+  border-radius:16px;
+  display:flex;flex-direction:column;
+  height:clamp(295px,calc(76dvh - 145px),615px);
+  align-items:center;justify-content:center;
+  padding:clamp(14px,2cqw,24px);
+  gap:15px;
+}
+.full .prob-stage {height:calc(100dvh - 215px)}
+.prob-stage p {font-size:clamp(15px,1.6cqw,18px);margin:0;text-align:center;text-wrap:balance}
+.prob-hall {background:#fff2df;gap:0}
+.prob-doors,.prob-results,.prob-actions,.prob-parameter,.prob-plot {display:flex;align-items:center;justify-content:center}
+.prob-doors {flex:1;gap:clamp(6px,4cqw,54px);width:100%;min-height:0}
+.prob-doors button {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;width:min(26cqw,208px);gap:8px;padding:0;
+  background:none;border:none;color:#087459;font-size:clamp(15px,1.8cqw,20px);
+}
+.prob-doors button:disabled {opacity:1;color:#536961;cursor:default}
+.prob-doors button.selected {color:#a5461e;font-weight:600}
+.prob-doors button span {min-height:36px;white-space:nowrap}
+.prob-doors svg {display:block;width:100%;max-height:calc(100% - 60px);transition:transform .16s ease}
+.prob-doors button:enabled:hover svg {transform:translateY(-5px)}
+.prob-doors button:enabled:hover span {text-decoration:underline;text-underline-offset:5px}
+.prob-actions {min-height:68px;gap:clamp(10px,2cqw,24px);justify-content:flex-start}
+.prob-actions button {min-height:44px;white-space:nowrap;font:inherit;padding:0 9px;border:none;border-radius:8px;background:none;color:#18352d}
+.prob-actions button:hover {background:#eff6ef}
+.prob-actions button.prob-primary {background:#087459;padding:0 24px;color:#fff}
+.prob-actions button.prob-primary:hover {background:#065942}
+.prob-parameter {gap:16px;flex:1;max-width:560px;margin-left:auto}
+.prob-parameter span {white-space:nowrap}
+.prob-parameter output {color:#087459;min-width:48px;display:inline-block}
+.prob-parameter input[type=range] {margin:0;width:100%;min-width:88px;height:40px;cursor:pointer;accent-color:#087459}
+.prob-results {gap:8px clamp(14px,2cqw,30px);font-size:15px;color:#536961;flex-wrap:wrap}
+.prob-results strong {color:#07634c;font-weight:600}
+.prob-results .prob-theory {color:#9b421e}
+.prob-plot {flex:1;min-height:0;width:min(950px,96%);gap:6%}
+.prob-plane {width:auto;max-width:34%;max-height:98%;background:#fff;border:1px solid #536961;aspect-ratio:1}
+.prob-dice {width:26%;animation:dice-throw .26s ease-out}
+@keyframes dice-throw {from{transform:translateY(-12px) rotate(-9deg)}to{transform:none}}
+.prob-chart {position:relative;display:flex;align-self:stretch;flex:1;margin:20px 6px 40px 50px}
+.prob-axis {position:absolute;left:0;right:0;height:1px;background:#c6d9d2;pointer-events:none}
+.prob-axis span {font-size:13px;position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);color:#536961}
+.prob-chart svg {position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:1;overflow:visible}
+.prob-chart button {position:relative;flex:1;padding:0;background:none;border:none;min-width:0;border-radius:0}
+.prob-chart button i,.prob-chart button b {display:block;position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
+.prob-chart button i {width:min(68%,126px);background:#73b7a0;transition:height .2s}
+.prob-chart button b {width:min(9px,90%);aspect-ratio:1;transform:translate(-50%,50%);background:#b25324;z-index:2}
+.prob-chart button span {position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:14px;white-space:nowrap;color:#536961;margin-top:7px}
+.prob-chart button.active i,.prob-chart button:hover i {background:#087459}
+.prob-chart button.active span {color:#075741;font-weight:600}
+.prob-notes {color:#536961;font-size:14px}
+.prob-notes summary {line-height:36px;cursor:pointer;width:fit-content}
+.prob-notes p {margin:6px 0}
+@container(max-width:805px){
+  .prob-actions {flex-wrap:wrap;justify-content:space-between;gap:2px;padding:8px 0}
+  .prob-parameter {flex-basis:100%;max-width:none;gap:9px}
+  .prob-actions button {font-size:14px;padding:0 4px}
+  .prob-actions button.prob-primary {padding:0 12px}
+  .prob-results {gap:4px 10px;font-size:14px}
+}
+@container(max-width:610px){
+  .prob-stage {height:clamp(325px,calc(68dvh - 104px),556px);padding:16px 10px;gap:10px}
+  .full .prob-stage {height:calc(100dvh - 253px)}
+  .prob-plot {width:96%;flex-direction:column;gap:4px}
+  .prob-plane {height:45%;width:auto;max-width:none}
+  .prob-dice {height:34%;width:auto}
+  .prob-chart {margin:14px 5px 29px 40px}
+  .prob-chart button span,.prob-axis span {font-size:12px}
+  .prob-results {font-size:13px}
+  .prob-stage .prob-results {display:grid;grid-template-columns:auto auto;justify-items:center}
+  .prob-doors button {width:29cqw}
+  .prob-doors {gap:2cqw}
+  .prob-hall {height:clamp(290px,calc(60dvh - 85px),460px)}
+  .prob-actions button,.prob-parameter {font-size:clamp(12px,4cqw,14px)}
+  .prob-actions button.prob-primary {padding:0 8px}
+  .prob-chart button b {width:min(7px,90%)}
+}
+@media(prefers-reduced-motion:reduce){.prob-dice {animation:none}.prob-doors svg,.prob-chart button i {transition:none}}
+@media(max-height:530px){.prob .prob-stage {height:max(214px,calc(100dvh - 196px))}}

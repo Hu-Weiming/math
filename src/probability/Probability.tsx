@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { CarFront, DoorClosed, DoorOpen, RotateCcw } from 'lucide-react'
 import type { Topic } from '../types'
+import { Door } from './preview'
 import './probability.css'
 import { Simulation } from './Simulation'
 
-const pct=(n:number)=>(n*100).toFixed(2)+'%'
+const pct=(n:number)=>Number((n*100).toFixed(2))+'%'
 function Monty(){
   const [prize,pickPrize]=useState(()=>Math.floor(Math.random()*3))
   const [chosen,pick]=useState(-1)
@@ -24,28 +24,42 @@ function Monty(){
       pick(i)
       const options=[0,1,2].filter(j=>j!==i&&j!==prize)
       open(options[Math.floor(Math.random()*options.length)])
-    }else{
+    }else if(i!==empty&&end===-1){
       finish(i)
       update({n:totals.n+1,win:totals.win+Number(prize!==chosen)})
     }
   }
-  return <div className="prob">
-    <p>汽车等可能在任一扇门后。主持人知道答案，总会打开一扇你没选的空门，再给你一次换门机会。</p>
-    <div className="prob-doors">{[0,1,2].map(i=>{
-      const revealed=end>=0||i===empty
-      const label=revealed?i===prize?'汽车':'空门':chosen===i?'已选':chosen<0?'选择':'换到这里'
-      return <button key={i} aria-label={(i+1)+' 号门 '+label} className={(end>=0?end:chosen)===i?'selected':''} disabled={revealed} onClick={()=>choose(i)}>
-        <strong>0{i+1}</strong>{revealed?i===prize?<CarFront/>:<DoorOpen/>:<DoorClosed/>}<span>{label}</span>
-      </button>
-    })}</div>
-    <div className="prob-choice">{end!==-1?<><b>{end===prize?'你赢了！':'这次没选中。'}汽车在 {prize+1} 号门后。</b><button className="primary" onClick={reset}>再玩一局</button></>:chosen===-1?<b>你觉得汽车在哪扇门后面？</b>:<><span>已打开 {empty+1} 号空门</span><button className="secondary" onClick={()=>choose(chosen)}>坚持原选</button><button className="primary" onClick={()=>choose(3-chosen-empty)}>换门</button></>}</div>
-    <div className="prob-board">
-      <div>同局比较 · {totals.n.toLocaleString('zh-CN')} 局</div>
-      <div className="prob-track"><i style={{width:totals.n?pct(totals.win/totals.n):'0%'}}/></div>
-      <div className="prob-meta"><b>始终换门 {totals.n?pct(totals.win/totals.n):'—'}</b><span>坚持原选 {totals.n?pct(1-totals.win/totals.n):'—'}</span></div>
+  const message=end!==-1?`${end===prize?'猜对了！':'没猜中，'}汽车在 ${prize+1} 号门后。`:
+    chosen<0?'有一扇门后面藏着汽车，选一扇试试。':
+    `主持人打开了 ${empty+1} 号空门，你想换一扇吗？`
+  return <section className="prob">
+    <div className="prob-stage prob-hall">
+      <div className="prob-doors">{[0,1,2].map(i=>{
+        const revealed=end>=0||i===empty
+        const label=revealed?i===prize?'汽车':'空门':chosen===i?'不换':chosen<0?`${i+1} 号门`:'换门'
+        const selected=(end>=0?end:chosen)===i
+        return <button key={i} aria-label={chosen<0?`${i+1} 号门 选择`:revealed?`${i+1} 号门 ${label}`:label}
+          className={selected?'selected':''} disabled={revealed} onClick={()=>choose(i)}>
+          <svg viewBox="-46 -60 92 120" aria-hidden="true">
+            <Door index={i} revealed={revealed} car={prize===i} chosen={selected}/>
+          </svg>
+          <span>{end!==-1&&selected?(i===prize?'你猜对了':'你选的门'):label}</span>
+        </button>
+      })}</div>
+      <p aria-live="polite">{message}</p>
     </div>
-    <div className="lab-controls"><button className="secondary" onClick={()=>trial(100)}>模拟 100 局</button><button className="secondary" onClick={()=>trial(10000)}>模拟 1 万局</button><button onClick={()=>{reset();update({win:0,n:0})}}><RotateCcw/> 重置</button></div>
-  </div>
+    <div className="prob-actions">
+      {end!==-1&&<button className="prob-primary" onClick={reset}>再玩一局</button>}
+      <button onClick={()=>trial(100)}>模拟 100 局</button>
+      <button onClick={()=>trial(10000)}>模拟 1 万局</button>
+      <button onClick={()=>{reset();update({win:0,n:0})}}>重置</button>
+    </div>
+    {totals.n>0&&<div className="prob-results" aria-live="polite">
+      <span>同样的 {totals.n.toLocaleString('zh-CN')} 局</span>
+      <strong>换门赢 {pct(totals.win/totals.n)}</strong>
+      <span>不换赢 {pct(1-totals.win/totals.n)}</span>
+    </div>}
+  </section>
 }
 export default function Probability({topic}:{topic:Topic}){
   return topic.id==='monty-hall'?<Monty/>:<Simulation topic={topic}/>

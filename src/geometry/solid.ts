@@ -81,7 +81,7 @@ class Orbit {
 }
 const ringOnSphere=(r:number,y:number)=>sqrt(max(0,r*r-y*y))
 const spherePatch=(r:number,lower=-r,upper=r):Surface=>(u,v)=>{
-  const t=lerp(Math.asin(lower/r),Math.asin(upper/r),v)
+  const t=lerp(Math.asin(max(-1,lower/r)),Math.asin(min(1,upper/r)),v)
   return ring(r*cos(t),r*sin(t),tau*u)
 }
 function cuboid(a:number,b:number,c:number):V[] {
@@ -102,16 +102,23 @@ export function drawSolid(ink:Ink,id:string,p:number,q:number,yaw:number,pitch:n
     const hand=ring(R,-H/2,t),initial=ring(R,-H/2,0)
     cam.path([[0,-142,0],[0,151,0]],pale+'c8',1.1,true)
     cam.path(turn(R,-H/2),blue+'8f',1.1,true)
-    cam.face([top,bottom,initial],blue,'16',1.6)
+    if(p>0)cam.face([top,bottom,initial],gold,'30',1.6)
     if(p>.0001){
-      cam.grid((u,v)=>ring(R*v,H*(.5-v),u*t),Math.ceil(30*p),11,mint,.82)
-      cam.face([bottom,...turn(R,-H/2,t)],mint,'23',1.8)
+      const surface:Surface=(u,v)=>ring(R*v,H*(.5-v),u*t)
+      const meridians=24
+      for(let j=0;j<Math.ceil(meridians*p);j++){
+        const low=j/(meridians*p),high=min(1,(j+1)/(meridians*p))
+        const front=cam.depth(surface((low+high)/2,.5))>0
+        ink.path([top,...list(6,i=>surface(lerp(low,high,i/5),1))].map(cam.project),gold,.65,front?'#dd742faf':'#f0aa584b')
+      }
+      for(let j=1;j<=7;j++)cam.path(list(81,i=>surface(i/80,j/7)),'#fff2dc',1.2)
+      cam.face([bottom,...turn(R,-H/2,t)],gold,'36',1.8)
     }
-    cam.face([top,bottom,hand],gold,'48',2.3)
-    cam.mark(hand,gold,5)
+    cam.face([top,bottom,hand],mint,'8f',2.6)
+    cam.mark(hand,mint,5)
     cam.mark(top,white,3)
-    label(hand,bottom,'r',gold,[6,20])
-    label(top,bottom,'h',white,[-18,0])
+    label(hand,bottom,'半径',mint,[6,20])
+    label(top,bottom,'高',white,[-18,0])
     return {value:deg(t),value2:String(f(R/20)),metrics:[['底面半径',f(R/20)],['高',H/20],['扫过的体积',f(p*pi*(R/20)**2*(H/20)/3)]]}
   }
   if(id==='cone-area'){
@@ -120,7 +127,7 @@ export function drawSolid(ink:Ink,id:string,p:number,q:number,yaw:number,pitch:n
     const h=L*cos(theta),r=L*sin(theta)
     const pivot:V=[0,h/2,-r*(1+cos(arc/2))*.5]
     const model:Surface=(u,v)=>offset(ring(r*v,-v*h,(u-.5)*arc+pi/2),pivot)
-    cam.scale=.91
+    cam.scale=1.38-.43*p
     cam.grid(model,26,9,mint,.84)
     cam.path(list(80,i=>model(i/79,1)),gold,3.5)
     cam.path([model(0,1),pivot,model(1,1)],white,2)
@@ -134,6 +141,7 @@ export function drawSolid(ink:Ink,id:string,p:number,q:number,yaw:number,pitch:n
       return angle<.0001?[radius*tau*d,(v-.5)*height,0]:
         [radius*tau/angle*sin(angle*d),(v-.5)*height,radius*tau/angle*((1+cos(angle*.5))*.5-cos(angle*d))]
     }
+    cam.scale=1.35-.35*p
     cam.grid(shell,27,9,mint,.85)
     cam.path([shell(0,1),shell(0,0)],gold,3)
     cam.path([shell(1,1),shell(1,0)],gold,3)
@@ -173,7 +181,7 @@ export function drawSolid(ink:Ink,id:string,p:number,q:number,yaw:number,pitch:n
       if(!cap)cam.path([tip,O],gold,1.9)
       cam.mark(tip,gold)
       cam.mark(O,white,3)
-      label([0,y,0],tip,'r',gold,[0,-17])
+      if(r>20)label([0,y,0],tip,'r',gold,[0,-17])
       if(abs(y-anchor[1])>37)label(anchor,[0,y,0],cap?'h':'d',gold,[-16,0])
     } else {
       cam.path(turn(r,y),gold,2.3)
@@ -221,11 +229,11 @@ export function drawSolid(ink:Ink,id:string,p:number,q:number,yaw:number,pitch:n
     const aligned=faces.map(({verts,color})=>({verts:verts.map(v=>offset(v,[-center[0],-center[1],0])),color}))
     const depth=(verts:V[])=>cam.depth(blend(verts[0],verts[2],.5))
     aligned.sort((a,b)=>depth(a.verts)-depth(b.verts))
-    aligned.forEach(({verts,color})=>cam.face(verts,color,'4e',2.3))
+    aligned.forEach(({verts,color})=>cam.face(verts,color,'80',2.3))
     return {value:deg(t),metrics:[['正方形',6],['相对面组数',3],['相邻面内角',deg(pi-t)]]}
   }
   if(id==='cube-section'){
-    const a=95, k=5.8*a*(p-.5), verts=cuboid(a,a,a)
+    const a=95, k=4.8*a*(p-.5), verts=cuboid(a,a,a)
     const dots:V[]=[]
     const sum=([x,y,z]:V)=>x+y+z
     for(const [i,j] of edges){
@@ -263,7 +271,7 @@ export function drawSolid(ink:Ink,id:string,p:number,q:number,yaw:number,pitch:n
     const model:Surface=(u,v)=>ring(R+r*cos(v*tau),r*sin(v*tau),t*u)
     cam.path([[0,-122,0],[0,122,0]],pale,1.3,true)
     cam.path(turn(R,0),gold+'9f',1.2,true)
-    if(p>.001)cam.grid(model,Math.ceil(46*p),21,mint,.65)
+    if(p>.001)cam.grid(model,Math.ceil(46*p),16,mint,.65)
     const ctr=ring(R,0,t)
     cam.face(list(64,i=>model(1,i/64)),gold,'54',2.7)
     cam.path([O,ctr,model(1,.25)],gold,2)
@@ -312,7 +320,7 @@ export function drawSolid(ink:Ink,id:string,p:number,q:number,yaw:number,pitch:n
   const vessel:Surface=(u,v)=>ring(layer(v),H*(v-.5),u*tau)
   cam.grid(vessel,14,10,blue,.48)
   if(p>0)cam.grid((u,v)=>vessel(u,p*v),28,9,mint,.8)
-  cam.face(turn(layer(p),H*(p-.5)),mint,'63',2.4)
+  if(p>0)cam.face(turn(layer(p),H*(p-.5)),mint,'63',2.4)
   cam.path(turn(R,H/2),white+'c8',1.9)
   const gauge=(t:number)=>ring(layer(t),H*(t-.5),-yaw)
   cam.path([gauge(0),gauge(1)],gold,2)

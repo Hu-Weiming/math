@@ -1,14 +1,14 @@
 import {Ink, type Point, type Evidence, type Control, mint,gold,violet,blue,pale,white,pi,tau,cos,sin,sqrt,hypot,abs,min,max,deg,lerp,pct,f,clamp,point,add,angle,dist,polar,list} from './ink'
 
 export const flatControls: Record<string,Control> = {
-  'triangle-area':['旋转副本','移动顶点',.85,.4],
+  'triangle-area':['转动纸片','移动顶点',.85,.4],
   'triangle-perimeter':['沿边行走','移动顶点',.69,.72],
   'triangle-angles':['拼合角度','移动顶点',.66,.37],
   pi:['多边形边数',undefined,.08],
   pythagoras:['直角边 a',undefined,.375],
   'circle-area':['展开圆片','扇形数量',.83,.32],
   parallelogram:['平移切块','偏移距离',.66,.48],
-  trapezoid:['旋转副本','上底长度',.75,.5],
+  trapezoid:['转动纸片','上底长度',.75,.5],
   polygon:['边数',undefined,.4],
   similar:['太阳高度角','标杆高度',.51,.5],
   centroid:['顶点位置',undefined,.24],
@@ -47,26 +47,35 @@ export function drawFlat(ink:Ink,id:string,p:number,q:number): Evidence {
     const shape=tri?[A,B,C]:[A,B,C,D]
     const spin=(u:number)=>shape.map(v=>rotate(v,O,-pi*u))
     const mirror=spin(p), end=spin(1)
-    const shift = max(0,max(...mirror.map(v=>v[1]))-145)
+    // Keep the whole sheet in view, including the corner that swings below the base.
+    const vertices=[...shape,...mirror]
+    const x0=min(...vertices.map(v=>v[0]))-42,x1=max(...vertices.map(v=>v[0]))+32
+    const y0=min(...vertices.map(v=>v[1]))-34,y1=max(...vertices.map(v=>v[1]))+34
+    const zoom=min(1.42,494/(x1-x0),326/(y1-y0))
     ctx.save()
-    ctx.translate(0,-shift*.7)
-    ink.guide([-290,D[1]],[290,D[1]])
-    ink.guide([-290,A[1]],[290,A[1]])
-    ink.path([...end,end[0]],gold+'60',1,undefined,true)
-    ink.poly(shape,mint,'27')
-    ink.poly(mirror,gold,'2c')
+    ctx.scale(zoom,zoom)
+    ctx.translate(-(x0+x1)/2,-(y0+y1)/2)
+    ink.guide([x0,D[1]],[x1,D[1]])
+    ink.guide([x0,A[1]],[x1,A[1]])
+    ink.path(shape,mint,2.1,'#8dcdb4')
+    if(p>0){
+      ctx.save()
+      ctx.globalAlpha=clamp(p*9)
+      ink.path(mirror,gold,2.1,'#f4a055d9')
+      ctx.restore()
+    }
     ink.guide(D,[D[0],A[1]],white)
     ink.right([D[0],A[1]],-pi/2)
     ink.arc(O,32,angle(O,C),-pi*p,gold)
     ink.dot(O,gold)
     ink.dot(D,mint)
-    ink.dot(mirror[0],gold)
-    ink.label([D[0]-27,-2],'h = 7',white)
-    ink.label([-100,91],tri?'b = 11':'a = 11',mint)
-    if(!tri)ink.label([(D[0]+C[0])/2,-95],'b = '+f(top/20),mint)
-    if(p>.94){
-      if(tri)ink.label([C[0]+base/2,-95],'b = 11',gold)
-      else ink.label([(B[0]+end[3][0])/2,91],'b = '+f(top/20),gold)
+    if(p>0)ink.dot(mirror[0],gold)
+    ink.label([D[0]-27,-2],'高 7',white,14)
+    if(p<.08||p>.8)ink.label([-100,91],'底 11',mint)
+    if(!tri)ink.label([(D[0]+C[0])/2,-95],'底 '+f(top/20),mint)
+    if(p>.98){
+      if(tri)ink.label([C[0]+base/2,-95],'底 11',gold)
+      else ink.label([(B[0]+end[3][0])/2,91],'底 '+f(top/20),gold)
     }
     ctx.restore()
     const area=(11+top/20)*7/2
@@ -110,69 +119,91 @@ export function drawFlat(ink:Ink,id:string,p:number,q:number): Evidence {
   if(id==='triangle-angles') {
     const A:Point=[-215,125],B:Point=[215,125],C:Point=[-154+q*308,-85]
     const a=-angle(A,C),b=pi+angle(B,C), c=pi-a-b
-    ink.guide([-310,-85],[310,-85])
-    ink.poly([A,B,C],mint,'11')
-    ink.mark(C,39,b,pi-a,mint)
-    ink.mark(A,41,-a,0,blue)
-    ink.mark(B,41,pi,pi+b,gold)
-    const u=rotate(A,point(A,C,.5),pi*p)
-    const v=rotate(B,point(B,C,.5),-pi*p)
-    ink.mark(u,64,pi*p-a,pi*p,blue)
-    ink.mark(v,64,pi-pi*p,pi+b-pi*p,gold)
-    ink.label([A[0]+60,94],deg(a),blue)
-    ink.label([B[0]-60,94],deg(b),gold)
+    ink.guide([-254,-85],[254,-85])
+    ink.poly([A,B,C],mint,'14')
+    const left=clamp(p*2),right=clamp(2*p-1)
+    ink.mark(C,64,b,pi-a,mint)
+    const u=rotate(A,point(A,C,.5),pi*left)
+    const v=rotate(B,point(B,C,.5),-pi*right)
+    ink.mark(u,64,pi*left-a,pi*left,blue)
+    ink.mark(v,64,pi-pi*right,pi+b-pi*right,gold)
+    ink.label([A[0]+32,150],deg(a),blue)
+    ink.label([B[0]-32,150],deg(b),gold)
     ink.label(add(C,[0,-31]),deg(c),mint)
     return {value:pct(p),value2:pct(q),metrics:[['左底角',deg(a)],['右底角',deg(b)],['顶角',deg(c)]]}
   }
   if(id==='pi') {
-    const level=Math.round(p*9),n=6*2**level
+    const step=p*9, level=Math.floor(step+1e-7),n=6*2**level
+    const t=clamp((step-level-.27)/.73)
+    const split=t*t*(3-2*t)
     let s=.5
     for(let i=0;i<level;i++)s/=sqrt(2+2*sqrt(1-s*s))
     const c=sqrt(1-s*s),O:Point=[-145,0],R=132
-    ink.poly(regular(O,R/c,n,0),gold,'0f',1.6)
+    // Bisect each central angle. The moving edge touches the circle throughout.
+    const a=pi/n,b=a*split/2
+    const inner:Point[]=[],outer:Point[]=[]
+    for(let i=0;i<n;i++){
+      const angle=2*a*i
+      inner.push(polar(O,R,angle-a+b),polar(O,R,angle+a-b))
+      outer.push(polar(O,R/cos(b),angle-a),polar(O,R/cos(a-b),angle))
+    }
+    ink.poly(outer,gold,'32',2.1)
     ink.circle(O,R,white,undefined,2.2)
-    ink.poly(regular(O,R,n,-pi/n),mint,'18',1.9)
+    ink.path(inner,mint,2.1,'#a5d8c3')
     ink.guide([O[0]-R,0],[O[0]+R,0],white+'80')
     ink.dot(O,pale,3)
-    ink.label([O[0],21],'d = 1')
-    // The lens has a fixed vertical scale and magnifies horizontal distances adaptively.
-    const lens:Point=[158,0],size=108
-    const lensWidth=R*s
-    ink.guide([O[0]+R*c,-lensWidth],[lens[0]-55,-90])
-    ink.guide([O[0]+R*c,lensWidth],[lens[0]-55,90])
-    ink.circle(lens,size,pale+'44','#0c1823')
+    ink.label([O[0],26],'直径 1')
+    // The lens tracks the edge crossing the horizontal diameter. Its scale
+    // increases during each hold, then the actual gap shrinks as the sides split.
+    const lens:Point=[158,-14],size=101
+    const half=a-b, chord=sin(half),normal=cos(half)
+    const gap=1/normal-normal
+    const fullGap=1/c-c
+    const zoom=level===0?1:.25+.75*clamp((step-level)/.27)
+    const span=R*chord, wide=86*zoom*gap/fullGap
+    ink.guide([O[0]+R*normal,-span],[lens[0]-50,-96])
+    ink.guide([O[0]+R*normal,span],[lens[0]-50,68])
+    ink.circle(lens,size,pale+'70','#ffffff')
     ctx.save()
     ctx.clip()
-    const L=lens[0]-44
-    const scale=72/(R*(1/c-c))
+    ctx.translate(158,-14)
+    const L=-wide/2
+    const scale=wide/gap
     const curve=list<Point>(101,i=>{
       const y=(i/50-1)*1.35
-      return [L+R*scale*(sqrt(max(0,1-s*s*y*y))-c),y*86]
+      return [L+scale*(sqrt(max(0,1-chord*chord*y*y))-normal),y*76]
     })
     ink.line([L,-112],[L,112],mint,2.4)
     ink.path(curve,white,2.2)
-    ink.path([[L+72-100*R*s*scale*s/c/86,-100],[L+72,0],[L+72-100*R*s*scale*s/c/86,100]],gold,2.4)
-    ink.dot([L,86],mint,3)
-    ink.dot([L,-86],mint,3)
-    ink.dot([L+72,0],gold,3)
+    ink.path([[L+wide-100*wide/76,-100],[L+wide,0],[L+wide-100*wide/76,100]],gold,2.4)
+    ink.dot([L,76],mint,3)
+    ink.dot([L,-76],mint,3)
+    ink.dot([L+wide,0],gold,3)
     ctx.restore()
-    ink.label([158,135],'边界间距放大示意',pale,15)
-    ink.label([-145,172],n+' 边形',white)
-    return {value:n+' 边',metrics:[['内接周长',(n*s).toFixed(7)],['外切周长',(n*s/c).toFixed(7)],['上下界之差',(n*s*(1/c-1)).toPrecision(4)]]}
+    // Nonuniform sides during the split still give valid lower and upper bounds.
+    const sides=split>0?2*n:n
+    const lower=split>0?n*(chord+sin(b)):n*s
+    const upper=split>0?n*(chord/normal+Math.tan(b)):n*s/c
+    const innerText=(Math.floor(lower*1e7)/1e7).toFixed(7)
+    const outerText=(Math.ceil(upper*1e7)/1e7).toFixed(7)
+    ink.label([158,116],'外圈 '+outerText,gold,17)
+    ink.label([158,151],'里圈 '+innerText,mint,17)
+    ink.label([-145,166],sides+' 边形',white)
+    return {value:sides+' 边',metrics:[['内接周长',innerText],['外切周长',outerText],['上下界之差',(upper-lower).toPrecision(4)]]}
   }
   if(id==='pythagoras'){
-    const a=1+6*p,b=8-a,c=hypot(a,b),size=268,unit=size/8
+    const a=1+5*p,b=7-a,c=hypot(a,b),size=268,unit=size/7
     const shape:Point[]=[[-134,-134],[134,-134],[134,134],[-134,134]]
-    const inside=shape.map((v,i)=>point(v,shape[(i+1)%4],a/8))
+    const inside=shape.map((v,i)=>point(v,shape[(i+1)%4],a/7))
     ink.poly(shape,mint,'10')
     for(let i=0;i<4;i++){
       ink.poly([shape[i],inside[i],inside[(i+3)%4]],i%2?blue:mint,'24',1.8)
       ink.right(shape[i],i*pi/2)
     }
     ink.poly(inside,gold,'25')
-    ink.label([-134+a*unit/2,-156],'a',mint,19)
-    ink.label([134-b*unit/2,-156],'b',blue,19)
-    ink.label([0,0],'c² = '+f(c*c),gold,19)
+    ink.label([-134+a*unit/2,-156],String(f(a)),mint,18)
+    ink.label([134-b*unit/2,-156],String(f(b)),blue,18)
+    ink.label([0,0],'面积 '+f(c*c),gold,18)
     return {value:String(f(a)),metrics:[['a²',f(a*a)],['b²',f(b*b)],['c²',f(c*c)]]}
   }
   if(id==='circle-area'){
@@ -191,20 +222,20 @@ export function drawFlat(ink:Ink,id:string,p:number,q:number): Evidence {
     if(p>.92){
       ink.guide([-n*cell/4,92],[n*cell/4,92])
       ink.label([0,117],'宽度趋近 πr',white)
-      ink.label([254,0],'r',blue,20)
+      ink.label([245,0],'r',blue,20)
     }
     return {value:pct(p),value2:n+' 份',metrics:[['扇形角',deg(w)],['半周长', 'πr'],['面积','πr²']]}
   }
   if(id==='parallelogram'){
     const offset=40+144*q, x=-150-offset/2
     const A:Point=[x,90],B:Point=[x+300,90],C:Point=[x+300+offset,-90],D:Point=[x+offset,-90],F:Point=[D[0],90]
-    ink.poly([F,B,C,D],mint,'22')
+    ink.path([F,B,C,D],mint,2,'#9fd5be')
     ink.path([D,A,F],gold+'77',1,undefined,true)
     ink.guide(C,[C[0],90])
-    ink.poly([A,D,F].map((v):Point=>[v[0]+300*p,v[1]]),gold,'4a')
+    ink.path([A,D,F].map((v):Point=>[v[0]+300*p,v[1]]),gold,2,'#f3aa62')
     ink.right(F,-pi/2)
-    ink.label([0,-116],'b = 10',mint)
-    ink.label([D[0]-30,0],'h = 6',white)
+    ink.label([0,-116],'底 10',mint)
+    ink.label([D[0]-30,0],'高 6',white)
     return {value:pct(p), value2:String(f(offset/30)),metrics:[['底边',10],['垂直高',6],['面积',60]]}
   }
   if(id==='polygon'){
@@ -217,7 +248,7 @@ export function drawFlat(ink:Ink,id:string,p:number,q:number): Evidence {
   if(id==='similar'){
     const elevation=(28+34*p)*pi/180,rod=1+2*q
     const shadow=(height:number)=>height/Math.tan(elevation)
-    ink.guide([-310,95],[310,95])
+    ink.guide([-290,95],[290,95])
     const vertical=(x:number,h:number,color:string)=>{
       const A:Point=[x,95],B:Point=[x,95-h*15],C:Point=[x+shadow(h)*15,95]
       ink.poly([A,B,C],color,'12',1.4)
@@ -345,11 +376,11 @@ export function drawFlat(ink:Ink,id:string,p:number,q:number): Evidence {
   if(id==='pizza'){
     const theta=(15+330*p)*pi/180,r=8+12*q,R=r*7
     const O:Point=[-18,0],S:Point=[17,0]
-    ink.poly([O,...list(121,i=>polar(O,R,theta/2+i*(tau-theta)/120))],gold,'21')
+    ink.path([O,...list(121,i=>polar(O,R,theta/2+i*(tau-theta)/120))],gold,2,'#ffcc76')
     ink.arc(O,R,theta/2,tau-theta,gold+'ae',6)
-    ink.poly([S,...list(121,i=>polar(S,R,-theta/2+i*theta/120))],mint,'40')
+    ink.path([S,...list(121,i=>polar(S,R,-theta/2+i*theta/120))],mint,2,'#93cead')
     ink.arc(S,R,-theta/2,theta,mint,6)
-    ink.mark(S,33,-theta/2,theta,mint)
+    ink.mark(S,33,-theta/2,theta/2,mint)
     ink.label([R*.7+21,0],deg(theta),white)
     return {value:deg(theta),value2:f(r)+' cm',metrics:[['扇形占比',pct(theta/tau)],['切片面积',f(r*r*theta/2)+' cm²'],['弧长',f(r*theta)+' cm']]}
   }
@@ -360,13 +391,13 @@ export function drawFlat(ink:Ink,id:string,p:number,q:number): Evidence {
     ink.poly(rect(M,w,h),mint,'22')
     ink.guide([-240,0],[-50,0],white)
     ink.label([-147,-h/2-24],'1',mint)
-    ink.label([-256,0],String(f(ratio,3)),mint)
+    ink.label([-264,0],String(f(ratio,3)),mint)
     const small:Point=[132,0]
     ink.poly(rect(small,h/2,w),gold,'36')
     const outline=rect(small,w*w/h,w)
     ink.path([...outline,outline[0]],mint,2,undefined,true)
-    ink.label([132,-100],'旋转后的小纸片',gold)
-    ink.label([132,104],'虚线为原纸等比缩放',mint,15)
+    ink.label([132,-100],'转过的小纸片',gold)
+    ink.label([132,104],'虚线是缩小的大纸',mint,15)
     ink.line([-28,0],[7,0],pale)
     ink.path([[0,-6],[7,0],[0,6]],pale)
     return {value:f(ratio,3)+' : 1',metrics:[['原纸比例',f(ratio,3)],['小纸比例',f(2/ratio,3)],['理想比例','√2 ≈ 1.414']]}
