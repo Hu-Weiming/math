@@ -1,187 +1,170 @@
-import { useEffect, useRef } from 'react'
+import { type ReactNode } from 'react'
+import { mindIcons } from './mind/Icons'
+import { Thumbnail } from './Thumbnail'
+import { ProbabilityPreview } from './probability/preview'
+import { CakePicture } from './Cake'
 import type { Topic } from './types'
 
-type C = CanvasRenderingContext2D
-const tau=2*Math.PI
-function oval(c:C,x:number,y:number,rx:number,ry:number,fill:string|CanvasGradient,stroke?:string) {
-  c.beginPath(); c.ellipse(x,y,rx,ry,0,0,tau)
-  c.fillStyle=fill; c.fill()
-  if(stroke){c.strokeStyle=stroke;c.stroke()}
+const colors = [
+  ['#e3f3ed','#096a58'],['#e6f2fc','#165987'],['#fff1da','#ae5426'],
+  ['#f0eaff','#5f46a4'],['#fcebea','#b74b46'],['#f5f2de','#637125']
+]
+const sequence=(n:number)=>Array.from({length:n},(_,i)=>i)
+function Scene({children}:{children:ReactNode}){
+  return <svg viewBox="0 0 280 150" fill="none" aria-hidden="true">{children}</svg>
 }
-function grid(c:C,color:string){
-  c.strokeStyle=color;c.lineWidth=.5
-  for(let i=-15;i<=15;i++){
-    c.beginPath(); c.moveTo(i*27-300,133);c.lineTo(i*27+300,-65)
-    c.moveTo(i*27+300,133);c.lineTo(i*27-300,-65);c.stroke()
-  }
+function carpet(x:number,y:number,w:number,layer:number):string {
+  if(!layer)return ''
+  const s=w/3
+  const center='M'+(x+s)+' '+(y+s)+'h'+s+'v'+s+'h-'+s+'z'
+  return center+sequence(9).map(n=>n===4?'':carpet(x+n%3*s,y+Math.floor(n/3)*s,s,layer-1)).join('')
 }
-function hanoi(c:C){
-  grid(c,'#ac80ff30')
-  function disc(x:number,y:number,r:number,h:number,base:boolean){
-    const g=c.createLinearGradient(x-r,y,x+r,y)
-    const tones=base?['#37226e','#7452c3','#513487','#251d42','#755ba6']:['#7743ed','#d1aeff','#9f6cef','#522d9b','#9162ee']
-    tones.forEach((s,i)=>g.addColorStop([0,.15,.42,.85,1][i],s))
-    c.fillStyle=g
-    c.beginPath()
-    c.ellipse(x,y,r,r*.248,0,Math.PI,0,true)
-    c.lineTo(x+r,y-h)
-    c.ellipse(x,y-h,r,r*.248,0,0,Math.PI)
-    c.fill()
-    const a=c.createLinearGradient(x,y-h-r*.25,x,y-h+r*.25)
-    a.addColorStop(0,base?'#34265b':'#7246db')
-    a.addColorStop(1,base?'#614193':'#cd9cfe')
-    oval(c,x,y-h,r,r*.248,a,'#d0a8ff')
-  }
-  c.translate(0,6)
-  c.lineWidth=.85
-  for(const [x,y,n] of [[-93,39,2],[0,57,5],[93,39,1]]){
-    oval(c,x,y+6,65,18,'#06051b80')
-    disc(x,y,51,6,true)
-    disc(x,y-6,3.6,111,false)
-    for(let i=0;i<n;i++){
-      disc(x,y-7-i*14,44-5.9*i,12,false)
-      oval(c,x,y-19-i*14,4,1.3,'#48306f')
-      disc(x,y-19-i*14,3.1,98-i*14,false)
-    }
-  }
-}
-function spiral(c:C,id:string){
-  const grad=c.createLinearGradient(-100,-70,100,70)
-  grad.addColorStop(0,'#ffc578');grad.addColorStop(.5,'#fff1a9');grad.addColorStop(1,'#ff763b')
-  c.globalCompositeOperation='lighter'
-  c.strokeStyle=grad
-  c.scale(1.07,1.07)
-  for(let s=0;s<2;s++){
-    c.lineWidth=s?.5:2.8
-    c.globalAlpha=s?.86:.08
-    c.beginPath()
-    for(let i=0;i<=25000;i++){
-      const t=tau*i/25000
-      if(id==='lissajous')c.lineTo(108*Math.sin(5*t),65*Math.cos(7*t))
-      else c.lineTo(47*Math.cos(17*t)+33*Math.cos(45*t),47*Math.sin(17*t)+33*Math.sin(45*t))
-    }
-    c.stroke()
-  }
-}
-function fractal(c:C){
-  const w=c.canvas.width,h=c.canvas.height
-  const img=c.createImageData(w,h)
-  for(let py=0;py<h;py++)for(let px=0;px<w;px++){
-    const x=(px-w*.5)*.0058/w,y=(py-h*.5)*.0058/w
-    const a=-.743643887 + x*.96-y*.28, b=.131825904 +x*.28+y*.96
-    let zx=0,zy=0,n=0
-    for(;n<145 && zx*zx+zy*zy<64;n++){
-      const v=zx*zx-zy*zy+a;zy=2*zx*zy+b;zx=v
-    }
-    const v=n-Math.log2(Math.log(Math.hypot(zx,zy)))
-    const s=n<145?Math.abs(Math.sin(v*.54))**5:0
-    const l=Math.min(1,s*.88+(n%9)*.014)
-    const k=(py*w+px)*4
-    img.data[k]=5+109*l*l
-    img.data[k+1]=19+227*l
-    img.data[k+2]=26+177*l
-    img.data[k+3]=255
-  }
-  c.putImageData(img,0,0)
-}
-function sphere(c:C){
-  c.rotate(-.34)
-  const r=81
-  const g=c.createRadialGradient(-16,-32,2,0,0,r)
-  g.addColorStop(0,'#276de49c');g.addColorStop(.78,'#103b8d80');g.addColorStop(1,'#5cbaffb0')
-  oval(c,0,0,r,r,g,'#b6ddff')
-  c.lineWidth=.68;c.strokeStyle='#90c9ffbf'
-  for(let i=0;i<28;i++){
-    c.beginPath()
-    for(let j=0;j<=64;j++){
-      const t=Math.PI*j/64,a=i*tau/28
-      c.lineTo(r*Math.cos(a)*Math.sin(t),r*Math.sin(a)*Math.sin(t)*.32+r*Math.cos(t)*.947)
-    }c.stroke()
-  }
-  for(let i=-11;i<12;i++){
-    const t=i*Math.PI/24
-    oval(c,0,r*.947*Math.sin(t),r*Math.cos(t),r*.32*Math.cos(t),'transparent','#92dfffdb')
-  }
-  c.beginPath();c.moveTo(-125,-14);c.lineTo(63,-14);c.lineTo(125,36);c.lineTo(-63,36);c.closePath()
-  c.strokeStyle='#87ceff';c.fillStyle='#62beff50';c.fill();c.stroke()
-  c.shadowColor='#68faff';c.shadowBlur=12;c.lineWidth=1.8
-  oval(c,0,11,80,25.6,'#6bc9ff47','#94ffff')
-}
-function pawns(c:C){
-  grid(c,'#ff75852e')
-  c.translate(0,4)
-  for(const side of [1,-1]){
-    const x=side*44,y=side*7
-    const g=c.createLinearGradient(x-30,0,x+30,0)
-    const palette=side>0?['#913a43','#ffaf94','#e66261','#681c35','#d35367']:['#67739a','#e1eaff','#aebbd7','#404978','#92a1be']
-    palette.forEach((v,i)=>g.addColorStop(i*.25,v))
-    oval(c,x,y+52,49,13,'#07071795')
-    oval(c,x,y+42,39,11,g,palette[2]);oval(c,x,y+36,36,11,g,palette[1])
-    c.fillStyle=g;c.beginPath();c.moveTo(x-34,y+32)
-    c.bezierCurveTo(x-9,y+10,x-11,y-1,x-13,y-21)
-    c.lineTo(x+13,y-21);c.bezierCurveTo(x+11,y-1,x+9,y+10,x+34,y+32)
-    c.ellipse(x,y+32,34,10,0,0,Math.PI);c.fill()
-    oval(c,x,y-19,23,6,g,palette[2]);oval(c,x,y-23,21,6,g)
-    const ball=c.createRadialGradient(x-9,y-54,0,x,y-45,24)
-    ball.addColorStop(0,'#fff');ball.addColorStop(.33,palette[1]);ball.addColorStop(.86,palette[3]);ball.addColorStop(1,palette[2])
-    oval(c,x,y-45,23,23,ball,palette[2])
-  }
-}
-function triangle(c:C){
-  c.lineWidth=1.3;c.lineJoin='round'
-  for(const j of [0,1]){
-    c.beginPath()
-    c.moveTo(-65,-58);c.lineTo(69,58)
-    if(j===0)c.lineTo(-118,58);else c.lineTo(122,-58)
-    c.closePath();c.strokeStyle=j?'#96bfff':'#78ffdb';c.fillStyle=j?'#4087ff57':'#43e7be60'
-    c.fill();c.stroke()
-  }
-  c.setLineDash([4,5]);c.beginPath();c.moveTo(-65,-58);c.lineTo(-65,58);c.stroke()
-  for(const [x,y] of [[-65,-58],[69,58],[-118,58],[122,-58]]) oval(c,x,y,3.5,3.5,'#e0fbff')
-}
-function carpet(c:C){
-  c.rotate(-.11);c.fillStyle='#8ff4dc'
-  function fill(x:number,y:number,w:number,n:number){
-    if(!n){c.fillRect(x,y,w,w);return}
-    for(let i=0;i<9;i++)if(i!==4)fill(x+(i%3)*w/3,y+Math.floor(i/3)*w/3,w/3,n-1)
-  }
-  fill(-74,-74,148,3)
-}
-function doors(c:C){
-  grid(c,'#ffcb5525')
-  for(let i=-1;i<=1;i++){
-    c.save();c.translate(i*86,0)
-    c.shadowBlur=18;c.shadowColor='#ffa93685'
-    c.fillStyle='#ffcd6b';c.fillRect(-31,-54,62,113)
-    const g=c.createLinearGradient(-30,-53,30,58)
-    g.addColorStop(0,'#f5bd63');g.addColorStop(1,'#632d18')
-    c.shadowBlur=0;c.fillStyle=g;c.fillRect(-30,-53,60,111)
-    c.strokeStyle='#ffdf9c';c.strokeRect(-24,-47,48,98)
-    oval(c,18,10,3,3,'#fff1bb')
-    c.fillStyle='#fff3c8';c.textAlign='center';c.font='bold 30px Georgia';c.fillText(String(i+2),0,-6)
-    c.restore()
-  }
-}
+const holes=carpet(79.25,14.25,121.5,3)
 
-const pictures:Record<string,(ctx:C,id:string)=>void>={
-  hanoi, 'prisoners-dilemma':pawns, spirograph:spiral, 'sphere-section':sphere, mandelbrot:fractal,
-  'sierpinski-carpet':carpet, 'triangle-area':triangle, 'monty-hall':doors, lissajous:spiral
+function Tower(){
+  return <Scene>{[2,4,1].map((count,i)=>
+    <g key={i} transform={'translate('+(62+78*i)+' '+(i===1?7:-3)+')'}>
+      <ellipse rx="40" ry="10" cy="120" fill="#8564bf"/>
+      <ellipse rx="40" ry="10" cy="115" fill="#b9a3ed"/>
+      <rect x="-3" y="17" width="6" height="97" rx="3" fill="#46337c"/>
+      {sequence(count).map(j=>{
+        const r=34-j*5
+        return <g key={j} transform={'translate(0 '+(111-j*15)+')'}>
+          <path d={'M-'+r+' 0v-12h'+r*2+'v12A'+r+' 7 0 0 1 -'+r+' 0'} fill="#6b50ab"/>
+          <ellipse rx={r} ry="7" cy="-12" fill="#a48ce4"/>
+          <ellipse rx="4.5" ry="2" cy="-12" fill="#58418e"/>
+        </g>
+      })}
+      <rect x="-3" y="17" width="6" height={97-15*count} rx="3" fill="#46337c"/>
+    </g>)}</Scene>
 }
-function paint(canvas:HTMLCanvasElement,id:string){
-  const c=canvas.getContext('2d')!
-  canvas.width=800;canvas.height=480
-  c.setTransform(2.38,0,0,2.38,400,240)
-  pictures[id]?.(c,id)
+function Socks(){
+  return <Scene>{[0,1,2].map(i=><g key={i} transform={'translate('+(98+i*50)+' '+(i===1?45:20)+')'}>
+    <path d="M-14 0h32v71q0 17-17 17h-26a15 15 0 0 1 0-30h11Z" fill={i===1?'#e86e3e':'#116d69'}/>
+    <rect x="-15" y="0" width="34" height="12" rx="3" fill={i===1?'#ffca86':'#e6ac39'}/>
+    <path d="M-14 19H18M-14 26H18" stroke="#fff5d9" strokeWidth="3.4"/>
+  </g>)}</Scene>
 }
-export function Cover({topic}:{topic:Topic}) {
-  const ref=useRef<HTMLCanvasElement>(null)
-  useEffect(()=>{
-    const canvas=ref.current!
-    const observer=new IntersectionObserver(([entry])=>{
-      if(entry.isIntersecting){observer.disconnect();paint(canvas,topic.id)}
-    },{rootMargin:'250px'})
-    observer.observe(canvas)
-    return ()=>observer.disconnect()
-  },[topic])
-  return <div className={'cover cover-'+topic.id}><canvas ref={ref} aria-hidden="true"/></div>
+function Cone(){
+  return <Scene>
+    <path d="M140 13L86 110H194Z" fill="#ee9454"/>
+    <ellipse cx="140" cy="110" rx="54" ry="18" fill="#f7b271"/>
+    <g stroke="#9f4b20" strokeWidth="1.1">
+      <ellipse cx="140" cy="110" rx="54" ry="18"/>
+      {sequence(11).map(i=><path key={i} d={'M140 13L'+(140+54*Math.cos(i*Math.PI/10))+' '+(110+18*Math.sin(i*Math.PI/10))}/>)}
+    </g>
+    {[.2,.4,.6,.8].map(k=><ellipse key={k} cx="140" cy={13+k*97} rx={54*k} ry={18*k} stroke="#fff6e0" strokeWidth="1.5"/>)}
+  </Scene>
+}
+function Basket({x,small=false}:{x:number;small?:boolean}){
+  return <g transform={'translate('+x+' 88)'}>
+    <rect x="-26" y="-52" width="15" height="64" rx="7.5" fill="#d98f41"/>
+    <path d="M-23-39l9-5M-23-32l9-5M-23-25l9-5" stroke="#fff2cc" strokeWidth="2.5"/>
+    {!small&&<><path d="M3 0v-40l9-9 10 9V0" fill="#558cc1"/><path d="M3 0v-40h19V0" fill="#a2c8e9"/></>}
+    <circle cx={small?12:-6} cy="-14" r="14" fill="#e26949"/>
+    <path d={small?'M11-23l6-13':'M-8-23l6-13'} stroke="#185b40" strokeWidth="4" strokeLinecap="round"/>
+    <path d="M-39-8H39L32 24Q31 29 26 29H-26Q-31 29-32 24Z" fill={small?'#b94b27':'#107464'}/>
+    <rect x="-42" y="-12" width="84" height="8" rx="4" fill={small?'#b94b27':'#107464'}/>
+    {[-2,-1,0,1,2].map(i=><path key={i} d={'M'+i*11+' 0v19'} stroke="#fff" strokeWidth="3.5" strokeLinecap="round"/>)}
+  </g>
+}
+function Chores(){
+  return <Scene>
+    <g transform="translate(88 93)">
+      {[0,1,2].map(i=><g key={i} transform={'translate(0 '+(-i*11)+')'}>
+        <ellipse cy="5" rx="41" ry="14" fill="#377e88"/><ellipse rx="44" ry="13" fill="#b2dcd4"/>
+        <ellipse rx="30" ry="8" fill="#fff"/>
+      </g>)}
+    </g>
+    <g transform="rotate(15 180 82)">
+      <rect x="174" y="11" width="9" height="92" rx="4" fill="#9e5835"/>
+      <path d="M160 78h37l12 48h-61z" fill="#efb64e"/>
+      <path d="M160 83h37" stroke="#1e6a54" strokeWidth="12"/>
+      <path d="M164 100l-5 26M174 100l-1 26M184 100l1 26M193 100l6 26" stroke="#c8822b" strokeWidth="3"/>
+    </g>
+  </Scene>
+}
+function Photos(){
+  return <Scene>{['#216254','#e2764f','#4865ac'].map((color,i)=>
+    <g key={i} transform={'translate('+(61+79*i)+' 76) rotate('+[-8,2,9][i]+')'}>
+      <rect x="-37" y="-46" width="74" height="90" fill="#fff" rx="4"/>
+      <rect x="-31" y="-40" width="62" height="67" fill={color} rx="2"/>
+      {i===0?<><path d="M-19 5V-26L-8-16H7L18-26V4Q17 16 0 16T-19 5" fill="#fff1c6"/><path d="M-10-4h4M6-4h4" stroke="#17372c" strokeWidth="4"/></>:i===1?<path d="M-23 2h46l-9 12h-27ZM-2-29V-3H-21ZM3-26L20-3H3Z" fill="#fff1c6"/>:
+      <>{sequence(7).map(j=><ellipse key={j} rx="7" ry="12" cy="-11" transform={'translate(0 -6) rotate('+j*360/7+')'} fill="#ffc285"/>)}<circle cy="-6" r="8" fill="#fff1c6"/></>}
+    </g>)}</Scene>
+}
+function LifeArt({t}:{t:Topic}){
+  switch(t.id){
+    case 'cake':return <CakePicture/>
+    case 'hanoi':return <Tower/>
+    case 'socks':return <Socks/>
+    case 'checkout':return <Scene><Basket x={88}/><Basket x={192} small/></Scene>
+    case 'chores':return <Chores/>
+    case 'photos':return <Photos/>
+    case 'seven-bridges':return <Scene>
+      <path d="M0 0H280V150H0Z" fill="#b7dfef"/>
+      <g fill="#83bc8c">
+        <path d="M0 0H280V24Q215 38 139 32T0 38Z"/>
+        <path d="M0 150H280V126Q225 113 138 118T0 114Z"/>
+        <ellipse cx="97" cy="75" rx="63" ry="20"/>
+        <path d="M280 45Q193 46 193 75T280 105Z"/>
+      </g>
+      {[[69,45],[124,45],[69,105],[124,105],[218,44],[218,106],[176,75]].map(([x,y],i)=>
+        <g key={i} transform={'translate('+x+' '+y+') rotate('+(i===6?90:0)+')'}>
+          <rect x="-8" y="-22" width="16" height="44" rx="2" fill="#ae5e2e"/>
+          <path d="M0-20V20" stroke="#ffe6ae" strokeDasharray="4 2" strokeWidth="12"/>
+        </g>)}
+    </Scene>
+    case 'prisoners-dilemma':return <Scene>
+      {[0,1].map(i=><g key={i} transform={'translate('+(91+i*98)+' 82)'}>
+        <path d="M-23-9V-28a23 23 0 1 1 46 0V-9" stroke="#34534e" strokeWidth="10"/>
+        <rect x="-39" y="-20" width="78" height="60" rx="10" fill={i?'#c75c3c':'#0d7262'}/>
+        <path d="M0 6V22" stroke="white" strokeWidth="6.5" strokeLinecap="round"/><circle cy="6" r="8" fill="white"/>
+      </g>)}
+    </Scene>
+    case 'bags':return <Scene>
+      {[0,1].map(i=><g key={i} transform={'translate('+(87+i*106)+' 88)'}>
+        <path d="M-21-6V-42a21 21 0 0 1 42 0V-6" stroke={i?'#136854':'#994629'} strokeWidth="6"/>
+        <path d="M-40-38H35L43 37H-45Z" fill={i?'#238671':'#d46f3d'}/>
+        <path d="M35-38L43 37H25Z" fill={i?'#11564b':'#a54828'}/>
+        {sequence(3).map(j=><rect key={j} x={j===0?-15:j===1?-25:-5} y={j===0?-17:3} width="17" height="17" rx="2" fill="#ffedc4"/>)}
+      </g>)}
+    </Scene>
+    case 'buses':return <Scene>
+      {[0,1].map(i=><g key={i} transform={'translate('+(87+106*i)+' 74)'}>
+        <path d="M-26 30v22M26 30v22" stroke="#223e46" strokeWidth="12" strokeLinecap="round"/>
+        <rect x="-41" y="-47" width="82" height="90" rx="13" fill={i?'#2d74a6':'#c5533d'}/>
+        <rect x="-33" y="-29" width="66" height="40" rx="5" fill="#fff4dc"/>
+        <path d="M-15-38h30M-8 29H8" stroke="white" strokeWidth="4" strokeLinecap="round"/>
+        <circle cx="-25" cy="27" r="6" fill="#ffda74"/><circle cx="25" cy="27" r="6" fill="#ffda74"/>
+      </g>)}
+    </Scene>
+    case 'lights-out':return <Scene>{sequence(9).map(i=><rect key={i} x={79+i%3*42} y={14+Math.floor(i/3)*42} width="37" height="37" rx="6" fill={[2,4,6,7].includes(i)?'#f1b338':'#d4c8ba'}/>)}</Scene>
+    case 'sierpinski-carpet':return <Scene><path d={'M79.25 14.25h121.5v121.5h-121.5z'+holes} fillRule="evenodd" fill="#145e87"/></Scene>
+    case 'cone':return <Cone/>
+    case 'noodles':return <Scene>
+      <path d="M69 67q7 62 71 62t71-62Z" fill="#116858"/>
+      <ellipse cx="140" cy="66" rx="72" ry="17" fill="#318973"/><ellipse cx="140" cy="66" rx="62" ry="12" fill="#f7c063"/>
+      <path d="M112 65q-6-12 0-25t0-22m15 47q-6-12 0-25t0-22m15 47q-6-12 0-25t0-22" stroke="#e28f37" strokeWidth="6" strokeLinecap="round"/>
+      <path d="M95 30L211 12M95 36L215 22" stroke="#744631" strokeWidth="5" strokeLinecap="round"/>
+    </Scene>
+    case 'pizza-order':return <Scene><circle cx="140" cy="75" r="62" fill="#d08338"/><circle cx="140" cy="75" r="55" fill="#ffcd65"/>
+      {sequence(8).map(i=><g key={i} transform={'translate(140 75) rotate('+i*45+')'}><circle cy="-38" r="10" fill={i%2===0?'#d45739':'#5a903e'}/><path d="M0 0L-24-58" stroke="white" strokeWidth="2.5"/></g>)}
+    </Scene>
+    default:{
+      if(t.category==='probability')return <ProbabilityPreview id={t.id}/>
+      if(t.category!=='games'&&t.category!=='puzzles')return <Thumbnail t={t}/>
+      const Icon=mindIcons[t.id]
+      return <Icon/>
+    }
+  }
+}
+export function Cover({topic}:{topic:Topic}){
+  const key=[...topic.id].reduce((sum,s)=>sum+s.charCodeAt(0),0)
+  const [bg,color]=colors[key%colors.length]
+  const pattern=topic.category==='fractals'||topic.category==='curves'
+  const custom=['socks','cake','hanoi','cone','sierpinski-carpet','checkout'].includes(topic.id)
+  return <div aria-hidden="true" className={'cover cover-'+topic.id} style={{backgroundColor:custom?undefined:pattern?'#edf5ef':bg,color}}>
+    <LifeArt t={topic}/>
+  </div>
 }

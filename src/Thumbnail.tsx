@@ -17,5 +17,5 @@ export function Thumbnail({t}:{t:Topic}){
     observer.observe(canvas)
     return ()=>observer.disconnect()
   },[t])
-  return t.id==='trefoil'?<img className="thumb" src="/math.svg" alt=""/>:<canvas className="thumb" ref={ref} width={240} height={156} aria-hidden="true"/>
+  return t.id==='trefoil'?<img className="thumb" src="/math.svg" alt=""/>:<canvas className="thumb" ref={ref} width={576} height={320} aria-hidden="true"/>
 }
